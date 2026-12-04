@@ -310,6 +310,17 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task CloseMainTabAsync(MainTab tab) => CloseTabsAsync([tab]);
 
+    [RelayCommand]
+    private void MoveMainTab(MainTabMove move)
+    {
+        if (move.FromIndex == move.ToIndex || move.FromIndex < 0 || move.FromIndex >= MainTabs.Count ||
+            move.ToIndex < 0 || move.ToIndex >= MainTabs.Count) return;
+
+        var activeTab = ActiveMainTab;
+        MainTabs.Move(move.FromIndex, move.ToIndex);
+        ActiveMainTab = activeTab;
+    }
+
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task CloseOtherTabsAsync(MainTab tab) => MainTabs.Contains(tab)
         ? CloseTabsAsync(MainTabs.Where(other => other != tab).ToArray(), tab)

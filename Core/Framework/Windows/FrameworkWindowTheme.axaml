@@ -83,6 +83,48 @@
             </Border>
         </DataTemplate>
 
+        <ControlTheme x:Key="MainTabItemTheme" TargetType="ListBoxItem">
+            <Setter Property="ContextMenu" Value="{Binding ContextMenu}" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="12,0,4,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorText1}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" CornerRadius="6,6,0,0">
+                        <Grid>
+                            <ContentPresenter Name="PART_ContentPresenter" Margin="{TemplateBinding Padding}"
+                                              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              VerticalContentAlignment="Center" />
+                            <Border Name="Divider" Width="1" Height="14" HorizontalAlignment="Right"
+                                    Background="{DynamicResource SemiColorBorder}" IsHitTestVisible="False" />
+                            <Border Name="DropMarker" Width="2" IsHitTestVisible="False"
+                                    Background="{DynamicResource ChromeSashHoverBrush}" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Background" Value="{DynamicResource SemiColorFill1}" />
+            </Style>
+            <Style Selector="^:selected">
+                <Setter Property="Background" Value="{DynamicResource SemiColorBackground0}" />
+                <Setter Property="Foreground" Value="{DynamicResource ChromeActivityBarItemActiveForeground}" />
+            </Style>
+            <Style Selector="^:selected /template/ Border#Divider, ^:nth-last-child(1) /template/ Border#Divider">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^:not(.drop-before):not(.drop-after) /template/ Border#DropMarker">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^.drop-before /template/ Border#DropMarker">
+                <Setter Property="HorizontalAlignment" Value="Left" />
+            </Style>
+            <Style Selector="^.drop-after /template/ Border#DropMarker">
+                <Setter Property="HorizontalAlignment" Value="Right" />
+            </Style>
+        </ControlTheme>
+
         <!--  中央标签栏与当前页共用同一布局模板。 -->
         <DataTemplate x:Key="ShellMainContent">
             <Border
@@ -90,22 +132,16 @@
                 BorderBrush="{DynamicResource SemiColorBorder}"
                 BorderThickness="1"
                 CornerRadius="8"
+                ClipToBounds="True"
                 Margin="{x:Static layout:ShellLayoutMetrics.CardMargin}">
                 <Grid RowDefinitions="Auto,*">
-                    <ListBox ItemsSource="{Binding MainTabs}" SelectedItem="{Binding ActiveMainTab, Mode=TwoWay}"
+                    <layout:MainTabStrip ItemsSource="{Binding MainTabs}" SelectedItem="{Binding ActiveMainTab, Mode=TwoWay}"
+                             MoveCommand="{Binding MoveMainTabCommand}"
                              IsVisible="{Binding !!MainTabs.Count}" SelectionMode="Single"
-                             Background="Transparent" BorderThickness="0" Padding="0"
+                             Background="{DynamicResource SemiColorBackground2}" BorderThickness="0" Padding="0"
+                             CornerRadius="0" ItemContainerTheme="{StaticResource MainTabItemTheme}"
                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                              ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                        <ListBox.Styles>
-                            <Style Selector="ListBoxItem">
-                                <Setter Property="ContextMenu" Value="{Binding ContextMenu}" />
-                                <Setter Property="Height" Value="28" />
-                                <Setter Property="MinHeight" Value="0" />
-                                <Setter Property="Padding" Value="12,0,4,0" />
-                                <Setter Property="VerticalContentAlignment" Value="Center" />
-                            </Style>
-                        </ListBox.Styles>
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
@@ -114,11 +150,9 @@
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <TextBlock Text="{Binding Title}" MaxWidth="180" TextTrimming="CharacterEllipsis"
                                                ToolTip.Tip="{Binding Title}" VerticalAlignment="Center" />
-                                    <TextBlock Text="●" FontSize="9" VerticalAlignment="Center"
-                                               IsVisible="{Binding Content.(layout:TabEditing.Editor).HasUnsavedChanges, FallbackValue=False}"
-                                               ToolTip.Tip="{Binding $parent[ListBox].DataContext.UnsavedChangesTitle}"
-                                               AutomationProperties.Name="{Binding $parent[ListBox].DataContext.UnsavedChangesTitle}" />
                                     <Button Classes="tab-close" Width="22" Height="22" MinHeight="0"
+                                            Classes.dirty="{Binding Content.(layout:TabEditing.Editor).HasUnsavedChanges, FallbackValue=False}"
+                                            Foreground="{Binding $parent[ListBoxItem].Foreground}"
                                             AutomationProperties.Name="{Binding $parent[ListBox].DataContext.CloseTabTitle}"
                                             ToolTip.Tip="{Binding $parent[ListBox].DataContext.CloseTabTitle}"
                                             Command="{Binding $parent[ListBox].DataContext.CloseMainTabCommand}"
@@ -126,7 +160,7 @@
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
-                    </ListBox>
+                    </layout:MainTabStrip>
                     <ContentControl Grid.Row="1" Content="{Binding MainContent}" />
                 </Grid>
             </Border>
@@ -621,17 +655,36 @@
 
     <Style Selector="Button.tab-close">
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Opacity" Value="0" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Border Background="{TemplateBinding Background}" CornerRadius="2">
-                    <PathIcon Width="10" Height="10" Foreground="{DynamicResource SemiColorText1}"
-                              Data="M2 3.4 3.4 2 8 6.6 12.6 2 14 3.4 9.4 8 14 12.6 12.6 14 8 9.4 3.4 14 2 12.6 6.6 8 Z" />
+                <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                    <Panel>
+                        <PathIcon Name="CloseIcon" Width="10" Height="10"
+                                  Data="M2 3.4 3.4 2 8 6.6 12.6 2 14 3.4 9.4 8 14 12.6 12.6 14 8 9.4 3.4 14 2 12.6 6.6 8 Z" />
+                        <TextBlock Name="DirtyMark" Text="●" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Panel>
                 </Border>
             </ControlTemplate>
         </Setter>
     </Style>
+    <Style Selector="ListBoxItem:selected Button.tab-close, ListBoxItem:pointerover Button.tab-close, Button.tab-close.dirty, Button.tab-close:focus-visible">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.tab-close /template/ TextBlock#DirtyMark">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Button.tab-close.dirty">
+        <Setter Property="AutomationProperties.HelpText" Value="{Binding $parent[ListBox].DataContext.UnsavedChangesTitle}" />
+    </Style>
+    <Style Selector="Button.tab-close.dirty:not(:pointerover):not(:focus-visible) /template/ TextBlock#DirtyMark">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Button.tab-close.dirty:not(:pointerover):not(:focus-visible) /template/ PathIcon#CloseIcon">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
     <Style Selector="Button.tab-close:pointerover">
-        <Setter Property="Background" Value="#18FFFFFF" />
+        <Setter Property="Background" Value="{DynamicResource SemiColorFill2}" />
     </Style>
 
     <!--  面板收起按钮  -->
