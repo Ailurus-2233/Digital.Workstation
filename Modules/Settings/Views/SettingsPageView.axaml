@@ -75,8 +75,8 @@
                 <TextBlock Text="{Binding RestartPendingMarkText}" IsVisible="{Binding ShowRestartPending}" />
             </StackPanel>
         </DataTemplate>
-        <!--  枚举设置项：名称 + 「重启后生效」项级标记 + 下拉框（成员显示名已本地化）  -->
-        <DataTemplate DataType="viewmodels:EnumSettingItemModel">
+        <!-- 枚举与可发现的布局共用选择控件。 -->
+        <DataTemplate DataType="viewmodels:ChoiceSettingItemModel">
             <Grid Margin="0,6" ColumnDefinitions="*,Auto,Auto">
                 <views:DraftLabel VerticalAlignment="Center" Label="{Binding Name}" HasDraft="{Binding HasDraft}" />
                 <Border
@@ -96,6 +96,7 @@
                 <ComboBox
                     Grid.Column="2"
                     MinWidth="220"
+                    DropDownOpened="RefreshLayoutChoices"
                     ItemsSource="{Binding Options}"
                     SelectedItem="{Binding SelectedOption}">
                     <ComboBox.ItemTemplate>

@@ -2,6 +2,7 @@ using DigitalWorkstation.Core.Services.Contributions;
 using DigitalWorkstation.Core.Abstractions.Contributions;
 using DigitalWorkstation.Settings.Views;
 using DigitalWorkstation.Core.Framework.Contributions;
+using DigitalWorkstation.Core.Framework.Settings;
 
 namespace DigitalWorkstation.Settings;
 
@@ -14,6 +15,7 @@ public class SettingsModule : IModule
 {
     public void RegisterTypes(IContainerRegistry containerRegistry)
     {
+        containerRegistry.RegisterSettings(typeof(SettingsModule).Assembly);
         containerRegistry.RegisterShellContribution<IMainViewContribution, SettingsMainView>();
         containerRegistry.Register<SettingsPageView>();
         containerRegistry.Register<PluginsPageView>();

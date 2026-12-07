@@ -1,0 +1,17 @@
+<u:UrsaWindow xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:u="https://irihi.tech/ursa" xmlns:local="using:DigitalWorkstation.ToolBox"
+              xmlns:r="using:DigitalWorkstation.Core.Resource" x:Class="DigitalWorkstation.ToolBox.ToolBoxWindow"
+              Title="{x:Static r:SharedResources.ProductName}" Width="1280" Height="800"
+              MinWidth="960" MinHeight="600" Padding="0,32,0,0">
+    <u:UrsaWindow.Styles>
+        <Style Selector="u|TitleBar">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Background" Value="{DynamicResource SemiColorNavBackground}" />
+        </Style>
+    </u:UrsaWindow.Styles>
+    <u:UrsaWindow.TitleBarContent>
+        <TextBlock Text="{x:Static r:SharedResources.ProductName}" FontSize="12" VerticalAlignment="Center"
+                   HorizontalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource SemiColorText2}" />
+    </u:UrsaWindow.TitleBarContent>
+    <Panel Name="Layers"><local:ToolLibrary Name="Library" /></Panel>
+</u:UrsaWindow>

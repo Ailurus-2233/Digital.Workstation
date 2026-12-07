@@ -113,4 +113,7 @@
   <data name="ProxyTestFailed" xml:space="preserve"><value>连接失败，请检查代理地址、凭据和测试网址。</value></data>
   <data name="SettingsTitle"><value>设置</value></data>
   <data name="UnsavedSettingsPrompt"><value>设置项有未保存的修改，是否保存后关闭？</value></data>
+  <data name="MainWindowLayoutName" xml:space="preserve"><value>主窗口布局</value></data>
+  <data name="MainWindowLayoutNameWorkstation" xml:space="preserve"><value>工作站（Workstation）</value></data>
+  <data name="MainWindowLayoutNameToolBox" xml:space="preserve"><value>工具箱（ToolBox）</value></data>
 </root>

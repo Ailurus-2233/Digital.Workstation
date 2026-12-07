@@ -11,6 +11,7 @@ using Avalonia.Styling;
 using DigitalWorkstation.Core.Abstractions.WindowManager;
 using DigitalWorkstation.Core.Common;
 using DigitalWorkstation.Core.Framework.Contributions;
+using DigitalWorkstation.Core.Framework.Layout;
 using DigitalWorkstation.Core.Services.Plugins;
 using DigitalWorkstation.Core.Framework.Settings;
 using DigitalWorkstation.Core.Common.Events;
@@ -20,7 +21,7 @@ using Prism.DryIoc;
 
 namespace DigitalWorkstation.Core.Framework;
 
-public abstract class FrameworkApplication<TWindow> : PrismApplication where TWindow : Window
+public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWindowLayout where TWindow : Window
 {
     private IEventAggregator? _eventAggregator;
     private IMainWindowManager? _windowManager;
@@ -332,10 +333,9 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication where TWi
     ///     创建 Shell, 使用泛型参数指定主窗口类型
     /// </summary>
     /// <returns></returns>
-    protected override AvaloniaObject CreateShell()
-    {
-        return Container.Resolve<TWindow>();
-    }
+    protected override AvaloniaObject CreateShell() => ((IMainWindowLayout)this).CreateMainWindow();
+
+    Window IMainWindowLayout.CreateMainWindow() => Container.Resolve<TWindow>();
 
     /// <summary>
     ///     自动化 ViewModel 定位器，在使用容器初始化 view 时，会自动将 ViewModel 与 View 关联

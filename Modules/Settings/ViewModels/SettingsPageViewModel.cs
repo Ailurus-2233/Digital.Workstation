@@ -7,6 +7,7 @@ using DigitalWorkstation.Core.Abstractions.Settings;
 using DigitalWorkstation.Core.Abstractions.Contributions;
 using DigitalWorkstation.Core.Common;
 using DigitalWorkstation.Core.Framework.Contributions;
+using DigitalWorkstation.Core.Framework.Settings;
 using DigitalWorkstation.Core.Common.Events;
 using DigitalWorkstation.Settings.Resources;
 
@@ -207,6 +208,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject, IEditableT
     /// </summary>
     private SettingItemModel? CreateItemModel(SettingItemContribution contribution)
     {
+        if (contribution.Id == LayoutSetting.Id) return new LayoutSettingItemModel(contribution, _settings);
         if (contribution.Id == ProxySettings.SettingId) return new ProxySettingItemModel(contribution, _settings, _network);
         if (contribution.ValueType == typeof(string)) return new StringSettingItemModel(contribution, _settings);
         if (contribution.ValueType.IsEnum)

@@ -7,11 +7,14 @@
     <Project Path="Core/Resource/Resource.csproj" />
     <Project Path="Core/UIPackage/UIPackage.csproj" />
   </Folder>
+  <Folder Name="/layouts/">
+    <Project Path="layouts/ToolBox/ToolBox.csproj" />
+    <Project Path="layouts/Workstation/Workstation.csproj" />
+  </Folder>
   <Folder Name="/Modules/">
     <Project Path="Modules/DashBoard/DashBoard.csproj" />
     <Project Path="Modules/NotifyPanel/NotifyPanel.csproj" />
     <Project Path="Modules/Settings/Settings.csproj" />
-    <Project Path="Modules/Workstation/Workstation.csproj" />
   </Folder>
   <Folder Name="/Plugins/">
     <Project Path="Plugins/Clash/Clash.csproj" />

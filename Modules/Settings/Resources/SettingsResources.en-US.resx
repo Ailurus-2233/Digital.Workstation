@@ -113,4 +113,7 @@
   <data name="ProxyTestFailed" xml:space="preserve"><value>Connection failed. Check the proxy address, credentials, and test website.</value></data>
   <data name="SettingsTitle"><value>Settings</value></data>
   <data name="UnsavedSettingsPrompt"><value>Your settings have unsaved changes. Save them before closing?</value></data>
+  <data name="MainWindowLayoutName" xml:space="preserve"><value>Main window layout</value></data>
+  <data name="MainWindowLayoutNameWorkstation" xml:space="preserve"><value>Workstation</value></data>
+  <data name="MainWindowLayoutNameToolBox" xml:space="preserve"><value>ToolBox</value></data>
 </root>

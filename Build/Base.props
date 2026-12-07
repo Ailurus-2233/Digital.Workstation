@@ -14,6 +14,8 @@
              两种分隔符都匹配，保证跨平台条件一致 -->
         <_InCore>$(MSBuildProjectDirectory.Contains('\Core\'))</_InCore>
         <_InCore Condition="'$(_InCore)' != 'true'">$(MSBuildProjectDirectory.Contains('/Core/'))</_InCore>
+        <_InLayouts>$(MSBuildProjectDirectory.Contains('\layouts\'))</_InLayouts>
+        <_InLayouts Condition="'$(_InLayouts)' != 'true'">$(MSBuildProjectDirectory.Contains('/layouts/'))</_InLayouts>
         <_InModules>$(MSBuildProjectDirectory.Contains('\Modules\'))</_InModules>
         <_InModules Condition="'$(_InModules)' != 'true'">$(MSBuildProjectDirectory.Contains('/Modules/'))</_InModules>
         <_InPlugins>$(MSBuildProjectDirectory.Contains('\Plugins\'))</_InPlugins>
@@ -58,6 +60,10 @@
 
     <PropertyGroup Condition="'$(Configuration)'=='Release' and '$(OutputPath)' == '' and '$(_InCore)' == 'true'">
         <OutputPath>$(BaseOutputPath)core\</OutputPath>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(Configuration)'=='Release' and '$(OutputPath)' == '' and '$(_InLayouts)' == 'true'">
+        <OutputPath>$(BaseOutputPath)layouts\</OutputPath>
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(Configuration)'=='Release' and '$(OutputPath)' == '' and '$(_InModules)' == 'true'">

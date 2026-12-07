@@ -10,9 +10,9 @@
         <ProjectReference Include="..\..\Core\Framework\Framework.csproj" />
         <ProjectReference Include="..\..\Core\Resource\Resource.csproj" />
         <ProjectReference Include="..\..\Core\UIPackage\UIPackage.csproj" />
-        <ProjectReference Include="..\DashBoard\DashBoard.csproj" />
-        <ProjectReference Include="..\NotifyPanel\NotifyPanel.csproj" />
-        <ProjectReference Include="..\Settings\Settings.csproj" />
+        <ProjectReference Include="..\..\Modules\DashBoard\DashBoard.csproj" />
+        <ProjectReference Include="..\..\Modules\NotifyPanel\NotifyPanel.csproj" />
+        <ProjectReference Include="..\..\Modules\Settings\Settings.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -1,0 +1,189 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:DigitalWorkstation.Core.UIPackage"
+             x:Class="DigitalWorkstation.ToolBox.ToolLibrary"
+             Background="{DynamicResource SemiColorBackground0}">
+    <UserControl.Styles>
+        <Style Selector="Button.library">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.library.tile">
+            <Setter Property="Background" Value="#1C2025" />
+            <Setter Property="BorderBrush" Value="#30363D" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="MinHeight" Value="146" />
+            <Setter Property="Padding" Value="22" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.library.active">
+            <Setter Property="Background" Value="#20394A" />
+            <Setter Property="Foreground" Value="#A9DCFF" />
+        </Style>
+        <Style Selector="Button.library:pointerover">
+            <Setter Property="Background" Value="#29333C" />
+            <Setter Property="BorderBrush" Value="#425767" />
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="#A2ACB7" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="Button.library.icon">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.library.icon PathIcon">
+            <Setter Property="Width" Value="19" />
+            <Setter Property="Height" Value="19" />
+        </Style>
+        <Style Selector="Border.rail">
+            <Setter Property="Width" Value="200" />
+            <Setter Property="Padding" Value="12" />
+        </Style>
+        <Style Selector="Border.rail.compact">
+            <Setter Property="Width" Value="58" />
+            <Setter Property="Padding" Value="6,12" />
+        </Style>
+        <Style Selector="Button.rail-item">
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Button.rail-item PathIcon">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+        </Style>
+        <Style Selector="Border.compact Button.rail-item">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="0,8" />
+        </Style>
+        <Style Selector="Border.compact TextBlock.rail-label, Border.compact TextBox#RailSearch">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="PathIcon.fold">
+            <Setter Property="RenderTransform" Value="rotate(180deg)" />
+        </Style>
+        <Style Selector="Border.compact PathIcon.fold">
+            <Setter Property="RenderTransform" Value="rotate(0deg)" />
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,*">
+        <Border Background="{DynamicResource SemiColorNavBackground}" Padding="10,6"
+                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Name="HomeButton" Classes="library icon" Click="GoHome"
+                        AutomationProperties.Name="首页" ToolTip.Tip="首页">
+                    <PathIcon Data="M2 10.5 12 2l10 8.5-1.5 1.8L19 11v10h-5v-6h-4v6H5V11l-1.5 1.3z" />
+                </Button>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                    <Button Name="NoticeButton" Classes="library icon" Click="ShowNotices"
+                            AutomationProperties.Name="通知" ToolTip.Tip="通知">
+                        <Grid>
+                            <PathIcon Data="{x:Static ui:Icons.Bell}" />
+                            <Ellipse Width="6" Height="6" Fill="#A9DCFF" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                     IsVisible="{Binding BadgeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+                        </Grid>
+                    </Button>
+                    <Button Name="SettingsButton" Classes="library icon" Click="ShowSettings"
+                            AutomationProperties.Name="设置" ToolTip.Tip="设置">
+                        <PathIcon Data="{x:Static ui:Icons.Settings}" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+            <Border Name="Rail" Classes="rail" Background="{DynamicResource SemiColorBackground1}"
+                    BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,1,0">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <TextBox Name="RailSearch" Margin="0,0,0,12" Watermark="搜索工具　Ctrl+K"
+                             AutomationProperties.Name="搜索工具" TextChanged="Filter" KeyDown="SearchKeyDown" />
+                    <Button Name="RailSearchButton" Classes="library rail-item"
+                            IsVisible="{Binding !IsVisible, ElementName=RailSearch}" Click="ShowToolSearch"
+                            AutomationProperties.Name="展开并搜索工具" ToolTip.Tip="搜索工具（Ctrl+K）">
+                        <PathIcon Data="M10 2a8 8 0 1 0 4.9 14.32l5.39 5.39 1.42-1.42-5.39-5.39A8 8 0 0 0 10 2z M10 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12z" />
+                    </Button>
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <ItemsControl Name="Links">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Classes="library rail-item" Classes.active="{Binding IsSelected}"
+                                                ToolTip.Tip="{Binding Title}" AutomationProperties.Name="{Binding Title}"
+                                                Click="OpenTool">
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <PathIcon Data="{Binding Icon}" />
+                                                <TextBlock Classes="rail-label" Text="{Binding Title}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Name="NoLinks" Classes="muted rail-label" Margin="6,10" Text="没有匹配的工具" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Button Name="RailToggle" Grid.Row="2" Classes="library rail-item" Click="ToggleRail"
+                            ToolTip.Tip="收起工具栏" AutomationProperties.Name="收起工具栏">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <PathIcon Classes="fold" Data="{x:Static ui:Icons.ChevronRight}" />
+                            <TextBlock Classes="rail-label" Text="收起工具栏" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Name="Home" Grid.Column="1" Padding="18" HorizontalScrollBarVisibility="Disabled">
+                <Panel>
+                    <ItemsControl Name="Cards" VerticalAlignment="Top">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Classes="library tile" Margin="6" Click="OpenTool"
+                                        AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Description}">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+                                            <PathIcon Width="26" Height="26" HorizontalAlignment="Left"
+                                                      Data="{Binding Icon}" Foreground="{Binding Tint}" />
+                                            <PathIcon Grid.Column="1" Width="14" Height="14" Data="{x:Static ui:Icons.ChevronRight}" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding Title}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Classes="muted" Text="{Binding Description}" TextWrapping="Wrap"
+                                                   IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Name="NoCards" Classes="muted" Margin="4" TextWrapping="Wrap" />
+                </Panel>
+            </ScrollViewer>
+
+            <Grid Name="Workspace" Grid.Column="1" RowDefinitions="Auto,*">
+                <Border BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,0,1" Padding="16,10">
+                    <TextBlock Name="Heading" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                </Border>
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+                    <Border Name="ListPane" Width="276" Background="{DynamicResource SemiColorBackground1}"
+                            BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,1,0" Padding="4">
+                        <ContentControl Name="ToolList" />
+                    </Border>
+                    <ContentControl Name="Detail" Grid.Column="1" />
+                    <StackPanel Name="MailHint" Grid.Column="1" VerticalAlignment="Center"
+                                HorizontalAlignment="Center" Spacing="12">
+                        <TextBlock Text="选择一封邮件，在这里阅读" FontSize="17" />
+                        <TextBlock Classes="muted" Text="首次使用可在设置中配置邮箱账户" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

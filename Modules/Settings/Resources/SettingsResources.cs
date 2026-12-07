@@ -7,6 +7,7 @@ namespace DigitalWorkstation.Settings.Resources;
 /// </summary>
 public static class SettingsResources
 {
+    public static string MainWindowLayoutName => ResourceText.Get(typeof(SettingsResources), nameof(MainWindowLayoutName));
     public static string UnsavedSettingsPrompt => ResourceText.Get(typeof(SettingsResources), nameof(UnsavedSettingsPrompt));
     public static string SettingsTitle => ResourceText.Get(typeof(SettingsResources), nameof(SettingsTitle));
     public static string ProxyTestTarget => ResourceText.Get(typeof(SettingsResources), nameof(ProxyTestTarget));

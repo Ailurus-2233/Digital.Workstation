@@ -1,7 +1,9 @@
 ﻿using System.Runtime.CompilerServices;
 using Avalonia;
 using DigitalWorkstation.Core.Common;
-using DigitalWorkstation.Workstation;
+using DigitalWorkstation.Core.Framework.Layout;
+using DigitalWorkstation.Core.Framework.Settings;
+using DigitalWorkstation.Core.Services.Settings;
 
 namespace DigitalWorkstation.Launcher;
 
@@ -63,9 +65,11 @@ public static class Launcher
         builder.StartWithClassicDesktopLifetime(args);
     }
 
-    public static AppBuilder BuildAvaloniaApp()
+    public static AppBuilder BuildAvaloniaApp() => BuildAvaloniaApp(SettingsService.FilePath);
+
+    internal static AppBuilder BuildAvaloniaApp(string settingsPath)
     {
-        return AppBuilder.Configure<WorkstationApplication>()
+        return LayoutApplicationLoader.Configure(LayoutSetting.ReadForStartup(settingsPath))
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace()

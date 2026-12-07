@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using DigitalWorkstation.Settings.ViewModels;
 
 namespace DigitalWorkstation.Settings.Views;
 
@@ -10,5 +11,10 @@ public partial class SettingsPageView : UserControl
     public SettingsPageView()
     {
         InitializeComponent();
+    }
+
+    private void RefreshLayoutChoices(object? sender, EventArgs e)
+    {
+        if (sender is ComboBox { DataContext: LayoutSettingItemModel layout }) layout.Refresh();
     }
 }

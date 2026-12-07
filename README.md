@@ -19,8 +19,10 @@
 	- Services：基础服务实现（窗口管理、配置持久化、设置、插件发现与启动选择）
 	- Framework：基础框架与启动编排（FrameworkApplication、Shell 布局、贡献扫描、MVVM 自动定位）
 	- UIPackage：UI 资源包（聚合 Semi、Ursa 等第三方主题为统一的应用主题 WorkstationTheme）
+- layouts/
+	- Workstation 提供五区布局和主标签页，是默认主窗口。
+	- ToolBox 提供卡片首页、可收起的工具栏和工具工作区。两个项目各自拥有 Application 和主窗口，共用模块与插件服务。
 - Modules/
-	- Workstation：主应用（Avalonia Application + MainWindow），负责注册/加载模块
 	- DashBoard：启动台（DashBoardWindow 进度窗）：显示核心服务初始化与逐模块加载进度（模块名 + i/N），模块失败时提供"继续（跳过）/退出"；另向状态栏贡献"启动台"条目
 
 - Plugins/
@@ -30,7 +32,7 @@
 
 - Build/：统一的 MSBuild 配置（输出目录、依赖 DLL 归档/裁剪等）
 - Core/：跨模块共享的“核心库”（抽象、框架、模型、基础设施）
-- Modules/：主应用与显式声明的功能模块（模块指 Prism IModule；Workstation 是主应用，不是模块）
+- layouts/ 包含独立的主窗口布局项目。Modules/ 包含两个布局共用的 Prism 功能模块。
 - Plugins/：启动时扫描发现的插件项目；每个插件沿用 IModule 生命周期并通过 [Plugin] 标记入口
 - Launcher/：启动器（WinExe），负责启动 Avalonia + 预处理程序集加载
 - Output/：编译输出目录（Debug/Release 会写入此处）
@@ -42,8 +44,8 @@
 1. 入口：Launcher/Program.cs → Launcher.Initialize() / Launcher.Run(args)
 2. 启动器：Launcher/AssemblyLoader.cs
 	 - Release 下会预加载关键 DLL，并注册 AssemblyResolve，按目录（core / libraries / modules / runtimes）动态解析依赖
-	 - Debug 下当前实现会跳过该流程（由编译条件控制），依赖默认探测
-3. AppBuilder：Launcher.BuildAvaloniaApp() 指向 Modules/Workstation/WorkstationApplication
+	 - Debug 使用平铺输出，依赖由默认加载流程解析。
+3. `Launcher.BuildAvaloniaApp()` 读取 `launcher.layout`。框架从布局目录的 DLL 元数据发现 `IMainWindowLayout` 实现，并加载选中的入口。已有的 Application 保留自己的启动流程，普通布局类由框架调用 `CreateMainWindow()`。
 4. 框架层：Core/Framework/FrameworkApplication<TWindow>
 	 - 初始化 IoC（DryIoc/Prism 容器桥接）
 	 - 注册 IWindowManager（FrameworkWindowManager）
@@ -53,8 +55,34 @@
 	 - 初始化核心服务：登记主窗口、显示启动台（DashBoardWindow）、校验模块目录
 	 - 逐模块异步加载：逐模块发布 StartupProgressEvent（阶段名 + 模块名 + i/N）；单模块失败时发布 ModuleLoadFailedEvent，启动台显示错误并经 StartupFailureActionEvent 回报"继续（跳过该模块）/退出"决策
 	 - 就绪：启动台自动关闭，MainWindow 设为桌面生命周期主窗口并显示，无需手动操作
-6. 模块：WorkstationApplication.ConfigureModuleCatalog
-	 - 显式注册 Prism 模块（当前：DashBoardModule、SettingsModule）；插件由框架扫描发现
+6. 两个 Application 均注册 DashBoardModule、SettingsModule 和 NotifyPanelModule。框架统一发现插件。
+
+## 切换主窗口布局
+
+打开 **设置 → 通用设置 → 常规 → 主窗口布局**，选择已安装的布局，保存后重启。每次展开下拉框都会刷新选项。切换不会重置工作站的面板布局或插件配置。
+
+### 投放新的布局 DLL
+
+1. 在 .NET 10 类库中引用与宿主匹配的 Core/Framework。导出一个公开、非抽象、有公共无参构造函数的 `IMainWindowLayout` 实现。每个 DLL 只提供一个布局入口。例如：
+
+   ```csharp
+   using Avalonia.Controls;
+   using DigitalWorkstation.Core.Framework.Layout;
+
+   public sealed class MyLayout : IMainWindowLayout
+   {
+       public Window CreateMainWindow() => new Window { Title = "我的工具" };
+   }
+   ```
+
+2. Debug 时将可信的布局 DLL 与 Launcher 放在同一目录。Release 时放入启动器旁的小写 `layouts/`。两种配置都只发现对应目录顶层的布局 DLL。宿主未提供的托管依赖可以与布局 DLL 一同部署。
+3. 展开主窗口布局下拉框。新布局默认显示程序集简名，如 `MyLayout`。以 `DigitalWorkstation.` 开头的名称会去掉此前缀，已有的 `Workstation` 和 `ToolBox` 配置继续有效。
+
+升级 Release 时，将已有布局移入 `layouts/`。如果启动器根目录还留有同一程序集的副本，.NET 可能优先载入根目录的版本。
+
+简单布局由框架显示其返回的窗口。需要工作站的 Prism 模块、插件和设置页时，可像 ToolBox 一样继承 `FrameworkApplication<TWindow>`。扫描只读取元数据，无须登记枚举、修改 Launcher 或执行未选布局的代码。
+
+Windows 用户也可以在关闭程序后编辑 `%AppData%\Digital.Workstation\settings.json` 中的 `"launcher.layout"`，填入布局标识并保留其他键。已选布局被移除时，优先使用 Workstation，其次使用按标识排序的第一个可用布局。标识冲突的布局不列入选项，没有可用布局时会报告启动错误。
 
 ## 构建与运行
 
@@ -74,8 +102,10 @@ Launcher 自动为 Plugins/**/*.csproj 建立只参与构建的项目引用，�
 Build/Base.props 统一将输出写入解决方案根目录的 Output/$(Configuration)/；从解决方案或单独的 .csproj 构建都使用此路径。旧版本构建留在项目目录内的 Output/ 可直接删除。
 
 - Output/Debug/
+	- Workstation、ToolBox 和自行安装的布局 DLL 与 Launcher 平铺在本目录。
 	- 宿主、模块、插件和依赖 DLL 平铺，插件发现仅扫描程序根目录的 DLL，并通过插件加载上下文解析私有依赖；同名多版本依赖隔离在 Release 验证
 - Output/Release/
+	- layouts/ 包含 Workstation、ToolBox 和自行安装的布局 DLL。
 	- Launcher.exe / Launcher.dll：启动器输出通常在该目录根部
 	- core/：Core 项目输出（DigitalWorkstation.Core.*）
 	- modules/：Modules 项目输出（DigitalWorkstation.*）
@@ -89,7 +119,7 @@ Build/Base.props 统一将输出写入解决方案根目录的 Output/$(Configur
 
 1. 在 Modules/ 下新增一个工程（建议引用 Core/Framework 与必要的 Core/* 项目）。
 2. 实现 Prism 的 IModule（RegisterTypes / OnInitialized）。
-3. 在 Modules/Workstation/WorkstationApplication.cs 的 ConfigureModuleCatalog 中 AddModule<YourModule>()。
+3. 在需要该模块的 Application 的 `ConfigureModuleCatalog` 中调用 `AddModule<YourModule>()`。两个布局都需要的模块在两处注册。
 4. dotnet build -c Debug 或 Release 验证模块加载。
 
 ## 如何新增插件（最小步骤）

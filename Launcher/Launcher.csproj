@@ -10,9 +10,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Modules\Workstation\Workstation.csproj"/>
-        <!-- 只建立构建依赖：dotnet run/F5 会构建插件，宿主仍通过扫描发现入口 -->
-        <ProjectReference Include="..\Plugins\**\*.csproj"
+        <ProjectReference Include="..\Core\Framework\Framework.csproj" />
+        <!-- 布局、内置模块和插件随 Launcher 一起构建，但不作为启动器的编译或运行时引用。 -->
+        <ProjectReference Include="..\layouts\*\*.csproj;..\Modules\*\*.csproj;..\Plugins\**\*.csproj"
                           Exclude="..\Plugins\**\obj\**;..\Plugins\**\bin\**"
                           ReferenceOutputAssembly="false" Private="false"
                           PrivateAssets="all" ExcludeAssets="all" />
