@@ -3,6 +3,7 @@
     MinHeight="600"
     MinWidth="960"
     Padding="0,32,0,0"
+    Background="{DynamicResource SemiColorNavBackground}"
     Title="{x:Static resource:SharedResources.ProductName}"
     Width="1280"
     d:DesignHeight="800"
@@ -26,7 +27,7 @@
     <win:FrameworkWindow.Styles>
         <!--  标题栏底色：与窗口背景（面板容器/ActivityBar）同色，视觉融为一体  -->
         <Style Selector="u|TitleBar">
-            <Setter Property="Background" Value="{DynamicResource SemiColorNavBackground}" />
+            <Setter Property="Background" Value="Transparent" />
             <Setter Property="Height" Value="32" />
         </Style>
     </win:FrameworkWindow.Styles>

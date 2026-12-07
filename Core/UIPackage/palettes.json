@@ -1,0 +1,94 @@
+[
+  {
+    "id": "Peacock",
+    "name": "孔雀青",
+    "nameEn": "Peacock",
+    "variant": "Dark",
+    "colors": {
+      "canvas": "#092D30",
+      "rail": "#10393B",
+      "nav": "#08272B",
+      "card": "#154448",
+      "line": "#366165",
+      "ink": "#E9FBF4",
+      "muted": "#AFD1C8",
+      "hover": "#215255",
+      "active": "#24595A",
+      "accent": "#77ECD3",
+      "secondary": "#F5C97E"
+    }
+  },
+  {
+    "id": "Terracotta",
+    "name": "陶土纸",
+    "nameEn": "Terracotta",
+    "variant": "Light",
+    "colors": {
+      "canvas": "#F2E7D7",
+      "rail": "#E9D9C4",
+      "nav": "#E3CEB5",
+      "card": "#FFFAEF",
+      "line": "#BDAB94",
+      "ink": "#372B24",
+      "muted": "#645348",
+      "hover": "#F0DDC7",
+      "active": "#F4CDB1",
+      "accent": "#8B361C",
+      "secondary": "#38644D"
+    }
+  },
+  {
+    "id": "Dusk",
+    "name": "暮紫",
+    "nameEn": "Dusk",
+    "variant": "Dark",
+    "colors": {
+      "canvas": "#201832",
+      "rail": "#291E40",
+      "nav": "#1B142D",
+      "card": "#352649",
+      "line": "#584568",
+      "ink": "#FAEFFB",
+      "muted": "#D1BFD8",
+      "hover": "#453255",
+      "active": "#533350",
+      "accent": "#FFACCD",
+      "secondary": "#AAB6FF"
+    }
+  },
+  {
+    "id": "Original",
+    "name": "原版",
+    "nameEn": "Original",
+    "variant": "Dark",
+    "colors": {
+      "canvas": "#121314",
+      "rail": "#191A1B",
+      "nav": "#191A1B",
+      "card": "#1C2025",
+      "line": "#30363D",
+      "ink": "#CCCCCC",
+      "muted": "#A2ACB7",
+      "hover": "#29333C",
+      "active": "#20394A",
+      "accent": "#A9DCFF",
+      "secondary": "#40E0D0"
+    },
+    "overrides": {
+      "SemiColorBackground2": "#252526",
+      "SemiColorBorder": "#2B2B2B",
+      "SemiColorText1": "#9D9D9D",
+      "SemiColorText2": "#858585",
+      "SemiColorFill1": "#2A2D2E",
+      "SemiColorFill2": "#37373D",
+      "ChromeStatusBarBackground": "#3994BC",
+      "ChromeStatusBarForeground": "#FFFFFF",
+      "ChromeActivityBarItemActiveForeground": "#FFFFFF",
+      "ChromeSashHoverBrush": "#3994BC",
+      "MenuFlyoutBackground": "#1F1F1F",
+      "MenuFlyoutBorderBrush": "#454545",
+      "ToolBoxHoverBorder": "#425767",
+      "ToolBoxIcon": "#87CEFA"
+    }
+  }
+]

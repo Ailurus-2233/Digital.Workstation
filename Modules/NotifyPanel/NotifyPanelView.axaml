@@ -27,9 +27,9 @@
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{Binding #NotificationCard.BorderBrush}"
                                                Text="{Binding Level, Converter={x:Static local:NotifyResources.LevelLabel}}" />
-                                    <TextBlock FontSize="11" Text="{Binding CreatedAt, StringFormat='{}{0:t}'}" />
+                                    <TextBlock FontSize="11" Foreground="#CBD5DD" Text="{Binding CreatedAt, StringFormat='{}{0:t}'}" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+                                <TextBlock Foreground="#EDF2F5" Text="{Binding Message}" TextWrapping="Wrap" />
                             </StackPanel>
                             <Button Grid.Column="1" Classes="remove-notification" VerticalAlignment="Top" Padding="4"
                                     ToolTip.Tip="{x:Static local:NotifyResources.Remove}"

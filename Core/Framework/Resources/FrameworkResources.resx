@@ -83,4 +83,5 @@
     <comment>语言设置项成员 EnUS 的显示名（同上约定）</comment>
   </data>
   <data name="NetworkProxy" xml:space="preserve"><value>网络代理</value></data>
+  <data name="InterfacePaletteName" xml:space="preserve"><value>界面配色</value></data>
 </root>

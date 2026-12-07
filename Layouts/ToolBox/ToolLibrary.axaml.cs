@@ -186,7 +186,7 @@ public partial class ToolLibrary : UserControl
         public string Title => tool.Title;
         public Geometry Icon { get; } = tool.IconPath is { } icon ? StreamGeometry.Parse(icon) : DefaultIcon;
         [ObservableProperty] private bool _isSelected;
-        public IBrush Tint => Id == Clash ? Brushes.Turquoise : Brushes.LightSkyBlue;
+        public bool UsesSecondaryColor => Id == Clash;
         public string Description => Id switch
         {
             Mail => "浏览收件箱，在列表旁阅读邮件正文",

@@ -2,11 +2,12 @@
               xmlns:u="https://irihi.tech/ursa" xmlns:local="using:DigitalWorkstation.ToolBox"
               xmlns:r="using:DigitalWorkstation.Core.Resource" x:Class="DigitalWorkstation.ToolBox.ToolBoxWindow"
               Title="{x:Static r:SharedResources.ProductName}" Width="1280" Height="800"
-              MinWidth="960" MinHeight="600" Padding="0,32,0,0">
+              MinWidth="960" MinHeight="600" Padding="0,32,0,0"
+              Background="{DynamicResource SemiColorNavBackground}">
     <u:UrsaWindow.Styles>
         <Style Selector="u|TitleBar">
             <Setter Property="Height" Value="32" />
-            <Setter Property="Background" Value="{DynamicResource SemiColorNavBackground}" />
+            <Setter Property="Background" Value="Transparent" />
         </Style>
     </u:UrsaWindow.Styles>
     <u:UrsaWindow.TitleBarContent>

@@ -2,6 +2,8 @@ using System.Reflection;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using DigitalWorkstation.Core.UIPackage;
+using DigitalWorkstation.Core.Framework.Settings;
+using DigitalWorkstation.Core.Services.Settings;
 
 namespace DigitalWorkstation.Core.Framework.Layout;
 
@@ -30,9 +32,9 @@ public static class LayoutApplicationLoader
     {
         public override void Initialize()
         {
-            RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
             Styles.AddRange(new WorkstationTheme());
-            VSCodePalette.ApplyTo(Resources);
+            var catalog = ApplicationPalette.Current;
+            catalog.Start(this, GeneralSettings.ReadStartupPalette(SettingsService.FilePath, catalog));
         }
 
         public override void OnFrameworkInitializationCompleted()

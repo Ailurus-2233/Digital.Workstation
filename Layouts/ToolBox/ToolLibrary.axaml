@@ -1,9 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:DigitalWorkstation.Core.UIPackage"
              x:Class="DigitalWorkstation.ToolBox.ToolLibrary"
+             Foreground="{DynamicResource SemiColorText0}"
              Background="{DynamicResource SemiColorBackground0}">
     <UserControl.Styles>
         <Style Selector="Button.library">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorText0}" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Padding" Value="12,8" />
             <Setter Property="CornerRadius" Value="7" />
@@ -11,8 +13,8 @@
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
         <Style Selector="Button.library.tile">
-            <Setter Property="Background" Value="#1C2025" />
-            <Setter Property="BorderBrush" Value="#30363D" />
+            <Setter Property="Background" Value="{DynamicResource ToolBoxCard}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBoxCardBorder}" />
             <Setter Property="CornerRadius" Value="14" />
             <Setter Property="MinHeight" Value="146" />
             <Setter Property="Padding" Value="22" />
@@ -21,16 +23,22 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.library.active">
-            <Setter Property="Background" Value="#20394A" />
-            <Setter Property="Foreground" Value="#A9DCFF" />
+            <Setter Property="Background" Value="{DynamicResource ToolBoxActive}" />
+            <Setter Property="Foreground" Value="{DynamicResource ToolBoxAccent}" />
         </Style>
         <Style Selector="Button.library:pointerover">
-            <Setter Property="Background" Value="#29333C" />
-            <Setter Property="BorderBrush" Value="#425767" />
+            <Setter Property="Background" Value="{DynamicResource ToolBoxHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBoxHoverBorder}" />
         </Style>
         <Style Selector="TextBlock.muted">
-            <Setter Property="Foreground" Value="#A2ACB7" />
+            <Setter Property="Foreground" Value="{DynamicResource ToolBoxMuted}" />
             <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="PathIcon.tool-glyph">
+            <Setter Property="Foreground" Value="{DynamicResource ToolBoxIcon}" />
+        </Style>
+        <Style Selector="PathIcon.tool-glyph.secondary">
+            <Setter Property="Foreground" Value="{DynamicResource ToolBoxSecondaryIcon}" />
         </Style>
         <Style Selector="Button.library.icon">
             <Setter Property="Width" Value="38" />
@@ -87,7 +95,7 @@
                             AutomationProperties.Name="通知" ToolTip.Tip="通知">
                         <Grid>
                             <PathIcon Data="{x:Static ui:Icons.Bell}" />
-                            <Ellipse Width="6" Height="6" Fill="#A9DCFF" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            <Ellipse Width="6" Height="6" Fill="{DynamicResource ToolBoxAccent}" HorizontalAlignment="Right" VerticalAlignment="Top"
                                      IsVisible="{Binding BadgeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
                         </Grid>
                     </Button>
@@ -152,7 +160,7 @@
                                     <StackPanel Spacing="8">
                                         <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
                                             <PathIcon Width="26" Height="26" HorizontalAlignment="Left"
-                                                      Data="{Binding Icon}" Foreground="{Binding Tint}" />
+                                                      Data="{Binding Icon}" Classes="tool-glyph" Classes.secondary="{Binding UsesSecondaryColor}" />
                                             <PathIcon Grid.Column="1" Width="14" Height="14" Data="{x:Static ui:Icons.ChevronRight}" />
                                         </Grid>
                                         <TextBlock Text="{Binding Title}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" />

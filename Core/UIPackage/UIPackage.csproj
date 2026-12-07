@@ -7,6 +7,8 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <EmbeddedResource Include="palettes.json" LogicalName="palettes.json" />
+      <ProjectReference Include="../Abstractions/Abstractions.csproj" />
       <PackageReference Include="Avalonia" Version="11.3.20" />
       <PackageReference Include="Semi.Avalonia" Version="11.3.7.3" />
       <PackageReference Include="Semi.Avalonia.ColorPicker" Version="11.3.7.3" />

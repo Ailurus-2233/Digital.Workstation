@@ -22,9 +22,7 @@ public sealed class SettingsService(IEventAggregator eventAggregator, SettingCat
     /// <summary>
     ///     设置配置文件路径
     /// </summary>
-    public static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Digital.Workstation", "settings.json");
+    public static readonly string FilePath = UserConfigurationPaths.SettingsFile;
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {

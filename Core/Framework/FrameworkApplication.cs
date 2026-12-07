@@ -7,7 +7,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using DigitalWorkstation.Core.Abstractions.Settings;
 using DigitalWorkstation.Core.Abstractions.Notifications;
-using Avalonia.Styling;
 using DigitalWorkstation.Core.Abstractions.WindowManager;
 using DigitalWorkstation.Core.Common;
 using DigitalWorkstation.Core.Framework.Contributions;
@@ -29,11 +28,7 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
 
     public override void Initialize()
     {
-        // 固定 Dark：当前设计目标为 VS Code Dark+ 单一色调，未做亮色适配
-        RequestedThemeVariant = ThemeVariant.Dark;
         Styles.AddRange(new WorkstationTheme());
-        // VS Code Dark+ 色调：覆盖 Semi 语义色键并提供 chrome 专属色键
-        VSCodePalette.ApplyTo(Resources);
         base.Initialize();
     }
 
@@ -272,7 +267,11 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
         try
         {
             basicServices.Start();
-            ApplyLanguageSetting(Container.Resolve<ISettingsService>());
+            var settings = Container.Resolve<ISettingsService>();
+            ApplyLanguageSetting(settings);
+            ApplicationPalette.Current.Start(this, settings.Get<string>(GeneralSettings.PaletteSettingId));
+            Container.Resolve<IEventAggregator>().GetEvent<SettingChangedEvent>()
+                .Subscribe(ApplyPaletteChange, ThreadOption.UIThread);
         }
         catch
         {
@@ -281,6 +280,12 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
         }
 
         ResolveFrameworkServices();
+    }
+
+    private void ApplyPaletteChange(SettingChanged change)
+    {
+        if (change is { SettingId: GeneralSettings.PaletteSettingId, NewValue: string choice })
+            ApplicationPalette.Current.Apply(this, choice);
     }
     
     private void ResolveFrameworkServices()

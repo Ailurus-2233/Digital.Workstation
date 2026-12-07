@@ -19,6 +19,7 @@ public abstract partial class ChoiceSettingItemModel(SettingItemContribution con
     }
 
     public override bool HasDraft => SelectedOption is not null && SelectedOption != _savedOption;
+
     protected override void AcceptDraft() => _savedOption = SelectedOption;
     internal override object? DraftValue => SelectedOption?.Value;
 }

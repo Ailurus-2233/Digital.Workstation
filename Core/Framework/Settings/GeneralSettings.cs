@@ -1,6 +1,7 @@
 using DigitalWorkstation.Core.Abstractions.Settings;
 using DigitalWorkstation.Core.Services.Network;
 using DigitalWorkstation.Core.Framework.Resources;
+using DigitalWorkstation.Core.UIPackage;
 
 namespace DigitalWorkstation.Core.Framework.Settings;
 
@@ -13,6 +14,7 @@ namespace DigitalWorkstation.Core.Framework.Settings;
 public static class GeneralSettings
 {
     public const string GroupId = "framework.general";
+    public const string PaletteSettingId = "appearance.palette";
     private const string ProxyGroupId = "framework.network-proxy";
 
     [SettingItem(ProxyGroupId, typeof(FrameworkResources), nameof(NetworkProxy), Id = ProxySettings.SettingId)]
@@ -29,4 +31,15 @@ public static class GeneralSettings
     [SettingItem(GroupId, typeof(FrameworkResources), nameof(FrameworkResources.SettingsLanguageName),
         DefaultValue = UiLanguage.ZhCN, RequiresRestart = true)]
     public static UiLanguage Language => UiLanguage.ZhCN;
+
+    [SettingItem(GroupId, typeof(FrameworkResources), nameof(FrameworkResources.InterfacePaletteName),
+        Id = PaletteSettingId, DefaultValue = ApplicationPalette.DefaultId)]
+    public static string Palette => ApplicationPalette.DefaultId;
+
+    // 无 Prism 设置服务的布局也从同一份配置恢复配色。
+    public static string ReadStartupPalette(string settingsPath) =>
+        ReadStartupPalette(settingsPath, ApplicationPalette.Current);
+
+    public static string ReadStartupPalette(string settingsPath, ApplicationPalette catalog) =>
+        catalog.Resolve(LayoutSetting.ReadString(settingsPath, PaletteSettingId)).Id;
 }

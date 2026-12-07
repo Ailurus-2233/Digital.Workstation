@@ -7,6 +7,8 @@ namespace DigitalWorkstation.Core.Framework.Resources;
 /// </summary>
 public static class FrameworkResources
 {
+    public static string InterfacePaletteName => ResourceText.Get(typeof(FrameworkResources), nameof(InterfacePaletteName));
+
     /// <summary>
     ///     命令面板输入框的水印
     /// </summary>
