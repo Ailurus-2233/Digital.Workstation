@@ -100,15 +100,14 @@ public partial class NotificationBubble : UserControl
         Card.IsVisible = message is not null;
         if (message is null) return;
 
-        var (icon, color) = message.Level switch
+        var icon = message.Level switch
         {
-            NotifyLevel.Success => (Icons.Ready, Brushes.MediumSeaGreen),
-            NotifyLevel.Warning => (Icons.Warning, Brushes.Goldenrod),
-            NotifyLevel.Error => (Icons.Error, Brushes.Salmon),
-            _ => (Icons.About, Brushes.CornflowerBlue)
+            NotifyLevel.Success => Icons.Ready,
+            NotifyLevel.Warning => Icons.Warning,
+            NotifyLevel.Error => Icons.Error,
+            _ => Icons.About
         };
         LevelIcon.Data = StreamGeometry.Parse(icon);
-        LevelIcon.Foreground = color;
         Card.Opacity = 1;
         if (!Card.IsPointerOver) ResumeAutoClose();
     }

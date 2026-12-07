@@ -5,7 +5,6 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="Title"><value>Notifications</value></data>
-  <data name="ClearAll"><value>Clear all</value></data>
   <data name="Empty"><value>No notifications</value></data>
   <data name="Remove"><value>Remove notification</value></data>
   <data name="Dismiss"><value>Dismiss notification</value></data>

@@ -4,11 +4,13 @@
              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16,0,16,32"
              MinWidth="200" MaxWidth="360" Focusable="False">
     <Border x:Name="Card" IsVisible="False" Opacity="0" CornerRadius="8" Padding="16,12"
-            Background="{DynamicResource SemiColorBackground2}" BoxShadow="0 3 12 0 #66000000">
+            BorderThickness="1" BorderBrush="{Binding Level, Converter={x:Static local:NotifyResources.LevelAccent}}"
+            Background="{Binding Level, Converter={x:Static local:NotifyResources.LevelBackground}}" BoxShadow="0 3 12 0 #66000000">
         <Grid RowDefinitions="Auto,1,Auto" RowSpacing="8">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                <PathIcon x:Name="LevelIcon" Width="16" Height="16" VerticalAlignment="Center" />
+                <PathIcon x:Name="LevelIcon" Width="16" Height="16" VerticalAlignment="Center" Foreground="{Binding #Card.BorderBrush}" />
                 <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold"
+                           Foreground="{Binding #Card.BorderBrush}"
                            Text="{Binding Level, Converter={x:Static local:NotifyResources.LevelLabel}}" />
                 <Button x:Name="DismissButton" Grid.Column="2" Width="24" Height="24" MinWidth="0" MinHeight="0"
                         Padding="0" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Center"

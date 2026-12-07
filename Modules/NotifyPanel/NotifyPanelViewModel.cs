@@ -43,7 +43,4 @@ public sealed partial class NotifyPanelViewModel : ObservableObject, IToolViewBa
 
     [RelayCommand]
     private void Remove(NotifyMessage message) => _service.Remove(message);
-
-    [RelayCommand]
-    private void Clear() => _service.Clear();
 }
