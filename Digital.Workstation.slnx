@@ -7,9 +7,9 @@
     <Project Path="Core/Resource/Resource.csproj" />
     <Project Path="Core/UIPackage/UIPackage.csproj" />
   </Folder>
-  <Folder Name="/layouts/">
-    <Project Path="layouts/ToolBox/ToolBox.csproj" />
-    <Project Path="layouts/Workstation/Workstation.csproj" />
+  <Folder Name="/Layouts/">
+    <Project Path="Layouts/ToolBox/ToolBox.csproj" />
+    <Project Path="Layouts/Workstation/Workstation.csproj" />
   </Folder>
   <Folder Name="/Modules/">
     <Project Path="Modules/DashBoard/DashBoard.csproj" />
