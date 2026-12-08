@@ -5,4 +5,5 @@ public sealed record PluginStartupInfo(string Id, string AssemblyPath, bool Enab
     bool IsLoaded, string? Error)
 {
     public string Name { get; init; } = Id;
+    public string Key { get; init; } = Id;
 }

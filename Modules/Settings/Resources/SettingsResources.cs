@@ -51,6 +51,17 @@ public static class SettingsResources
     /// </summary>
     public static string SettingsRestartNowButtonTitle => ResourceText.Get(typeof(SettingsResources), nameof(SettingsRestartNowButtonTitle));
     public static string GeneralSettingsTabTitle => ResourceText.Get(typeof(SettingsResources), nameof(GeneralSettingsTabTitle));
+    public static string PluginsDiscoveredCount => ResourceText.Get(typeof(SettingsResources), nameof(PluginsDiscoveredCount));
+    public static string SettingGroupsCount => ResourceText.Get(typeof(SettingsResources), nameof(SettingGroupsCount));
+    public static string PluginNextStart => ResourceText.Get(typeof(SettingsResources), nameof(PluginNextStart));
+    public static string PluginMaintenance => ResourceText.Get(typeof(SettingsResources), nameof(PluginMaintenance));
+    public static string PluginKey => ResourceText.Get(typeof(SettingsResources), nameof(PluginKey));
+    public static string PluginAssemblyPath => ResourceText.Get(typeof(SettingsResources), nameof(PluginAssemblyPath));
+    public static string PluginDeleteOnRestart => ResourceText.Get(typeof(SettingsResources), nameof(PluginDeleteOnRestart));
+    public static string PluginWillLoad => ResourceText.Get(typeof(SettingsResources), nameof(PluginWillLoad));
+    public static string PluginWillSkip => ResourceText.Get(typeof(SettingsResources), nameof(PluginWillSkip));
+    public static string PluginDraftHint => ResourceText.Get(typeof(SettingsResources), nameof(PluginDraftHint));
+    public static string PluginKeyConflict => ResourceText.Get(typeof(SettingsResources), nameof(PluginKeyConflict));
     public static string PluginsTitle => ResourceText.Get(typeof(SettingsResources), nameof(PluginsTitle));
     public static string PluginsDescription => ResourceText.Get(typeof(SettingsResources), nameof(PluginsDescription));
     public static string PluginsRestartMessage => ResourceText.Get(typeof(SettingsResources), nameof(PluginsRestartMessage));

@@ -116,4 +116,15 @@
   <data name="MainWindowLayoutName" xml:space="preserve"><value>Main window layout</value></data>
   <data name="MainWindowLayoutNameWorkstation" xml:space="preserve"><value>Workstation</value></data>
   <data name="MainWindowLayoutNameToolBox" xml:space="preserve"><value>ToolBox</value></data>
+  <data name="PluginsDiscoveredCount" xml:space="preserve"><value>Discovered plugins · {0}</value></data>
+  <data name="PluginNextStart" xml:space="preserve"><value>Load on next startup</value></data>
+  <data name="PluginMaintenance" xml:space="preserve"><value>Plugin information and maintenance</value></data>
+  <data name="PluginKey" xml:space="preserve"><value>Plugin ID</value></data>
+  <data name="PluginAssemblyPath" xml:space="preserve"><value>Assembly path</value></data>
+  <data name="PluginDeleteOnRestart" xml:space="preserve"><value>Delete plugin on next startup</value></data>
+  <data name="PluginWillLoad" xml:space="preserve"><value>The workstation will try to load this plugin on its next startup.</value></data>
+  <data name="PluginWillSkip" xml:space="preserve"><value>The workstation will skip this plugin on its next startup.</value></data>
+  <data name="PluginDraftHint" xml:space="preserve"><value>Save to apply this choice at the next startup.</value></data>
+  <data name="PluginKeyConflict" xml:space="preserve"><value>Several plugins use this ID. Their startup choices cannot be set individually.</value></data>
+  <data name="SettingGroupsCount" xml:space="preserve"><value>Settings groups · {0}</value></data>
 </root>

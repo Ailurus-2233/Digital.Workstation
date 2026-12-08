@@ -58,6 +58,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject, IEditableT
     ///     左侧分组树（组间按位次小者靠前）
     /// </summary>
     public IReadOnlyList<SettingGroupModel> Groups { get; }
+    public string GroupListHeading => string.Format(SettingsResources.SettingGroupsCount, Groups.Count);
     public bool HasSettingsDraft => Groups.Any(group => group.HasDraft);
     public bool HasUnsavedChanges => HasSettingsDraft || PluginsPage.HasDraft;
     public string ClosePrompt => SettingsResources.UnsavedSettingsPrompt;

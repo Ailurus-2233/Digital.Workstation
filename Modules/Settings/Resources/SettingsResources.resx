@@ -116,4 +116,15 @@
   <data name="MainWindowLayoutName" xml:space="preserve"><value>主窗口布局</value></data>
   <data name="MainWindowLayoutNameWorkstation" xml:space="preserve"><value>工作站（Workstation）</value></data>
   <data name="MainWindowLayoutNameToolBox" xml:space="preserve"><value>工具箱（ToolBox）</value></data>
+  <data name="PluginsDiscoveredCount" xml:space="preserve"><value>已发现的插件 · {0}</value></data>
+  <data name="PluginNextStart" xml:space="preserve"><value>下次启动时加载</value></data>
+  <data name="PluginMaintenance" xml:space="preserve"><value>插件信息与维护</value></data>
+  <data name="PluginKey" xml:space="preserve"><value>插件标识</value></data>
+  <data name="PluginAssemblyPath" xml:space="preserve"><value>程序集位置</value></data>
+  <data name="PluginDeleteOnRestart" xml:space="preserve"><value>下次启动时删除插件</value></data>
+  <data name="PluginWillLoad" xml:space="preserve"><value>下次打开工作站时，将尝试加载此插件。</value></data>
+  <data name="PluginWillSkip" xml:space="preserve"><value>下次打开工作站时，将跳过此插件。</value></data>
+  <data name="PluginDraftHint" xml:space="preserve"><value>启动选项尚未保存。</value></data>
+  <data name="PluginKeyConflict" xml:space="preserve"><value>多个插件使用此标识，无法单独设置启动选项。</value></data>
+  <data name="SettingGroupsCount" xml:space="preserve"><value>设置分组 · {0}</value></data>
 </root>

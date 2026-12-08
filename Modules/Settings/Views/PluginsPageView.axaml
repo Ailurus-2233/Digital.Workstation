@@ -2,32 +2,82 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:views="using:DigitalWorkstation.Settings.Views"
-    xmlns:resource="using:DigitalWorkstation.Settings.Resources">
-    <ScrollViewer Margin="0,12,0,0" HorizontalScrollBarVisibility="Disabled">
-        <ItemsControl ItemsSource="{Binding Plugins}" Margin="0,0,0,64">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Border Margin="0,0,0,12" Padding="16" CornerRadius="8"
-                        BorderThickness="1" BorderBrush="{DynamicResource SemiColorBorder}">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="6" Margin="0,0,16,0" VerticalAlignment="Center">
-                                <views:DraftLabel FontWeight="SemiBold" TextWrapping="Wrap" Label="{Binding Name}" HasDraft="{Binding HasDraft}" />
-                                <TextBlock Foreground="{DynamicResource SemiColorText2}" Text="{Binding Status}" />
-                                <TextBlock IsVisible="{Binding IsPendingRestart}"
-                                    Text="{x:Static resource:SettingsResources.PluginPendingRestart}" />
-                                <TextBlock IsVisible="{Binding IsRemovalPending}"
-                                    Text="{x:Static resource:SettingsResources.PluginRemovalPending}" />
+    xmlns:r="using:DigitalWorkstation.Settings.Resources">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.caption">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+    <Grid Margin="0,12,0,0">
+        <TextBlock Classes="secondary" IsVisible="{Binding IsEmpty}" Text="{x:Static r:SettingsResources.PluginsEmpty}" />
+        <Grid ColumnDefinitions="2*,5*" IsVisible="{Binding !IsEmpty}">
+            <Grid RowDefinitions="Auto,*" Margin="0,0,8,0">
+                <TextBlock Classes="caption" Margin="8,2,0,6" Text="{Binding ListHeading}" />
+                <ListBox x:Name="PluginList" Grid.Row="1" ItemsSource="{Binding Plugins}" SelectionMode="AlwaysSelected"
+                         Background="Transparent" BorderThickness="0" AutomationProperties.Name="{x:Static r:SettingsResources.PluginsTitle}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Spacing="2">
+                                <views:DraftLabel Label="{Binding Name}" HasDraft="{Binding HasDraft}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                <TextBlock Classes="caption" Text="{Binding Notice}" IsVisible="{Binding !!Notice.Length}" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                                <ToggleButton IsChecked="{Binding IsEnabled, Mode=TwoWay}" IsEnabled="{Binding CanModify}"
-                                    Content="{x:Static resource:SettingsResources.PluginEnabled}" />
-                                <Button Command="{Binding DeleteCommand}"
-                                    Content="{x:Static resource:SettingsResources.PluginDelete}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+            <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource SemiColorBorder}" Padding="8,0">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <!-- Keep the last detail scrollable past the floating Save button. -->
+                    <StackPanel DataContext="{Binding #PluginList.SelectedItem}" Spacing="16" Margin="0,0,0,64">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Classes="secondary" Text="{Binding Status}" />
+                            <SelectableTextBlock IsVisible="{Binding HasError}" Text="{Binding Error}" TextWrapping="Wrap"
+                                                 Foreground="{DynamicResource SemiColorDanger}" />
+                        </StackPanel>
+                        <Border Padding="0,12" BorderThickness="0,1" BorderBrush="{DynamicResource SemiColorBorder}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="3" VerticalAlignment="Center" Margin="0,0,8,0">
+                                    <TextBlock FontWeight="SemiBold" Text="{x:Static r:SettingsResources.PluginNextStart}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="caption" Text="{Binding NextStartHint}" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" OnContent="" OffContent=""
+                                              AutomationProperties.Name="{x:Static r:SettingsResources.PluginNextStart}" IsEnabled="{Binding CanEditStartup}"
+                                              IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                        <Expander Header="{x:Static r:SettingsResources.PluginMaintenance}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Classes="caption" Text="{x:Static r:SettingsResources.PluginKey}" />
+                                        <SelectableTextBlock Text="{Binding Key}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Width="32" Height="32" Padding="0"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                            Command="{Binding DeleteCommand}"
+                                            ToolTip.Tip="{x:Static r:SettingsResources.PluginDeleteOnRestart}"
+                                            AutomationProperties.Name="{x:Static r:SettingsResources.PluginDeleteOnRestart}">
+                                        <PathIcon Width="16" Height="16"
+                                                  Data="M9 3h6l1 2h4v2H4V5h4z M6 8h12l-1 13H7z M9 10l.5 8h1.5l-.5-8z M13.5 10l-.5 8h1.5l.5-8z" />
+                                    </Button>
+                                </Grid>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="caption" Text="{x:Static r:SettingsResources.PluginAssemblyPath}" />
+                                    <SelectableTextBlock Text="{Binding AssemblyPath}" TextWrapping="Wrap" />
+                                </StackPanel>
                             </StackPanel>
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-    </ScrollViewer>
+                        </Expander>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
 </UserControl>

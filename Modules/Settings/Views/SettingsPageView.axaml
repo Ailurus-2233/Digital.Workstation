@@ -77,25 +77,15 @@
         </DataTemplate>
         <!-- 枚举与可发现的布局共用选择控件。 -->
         <DataTemplate DataType="viewmodels:ChoiceSettingItemModel">
-            <Grid Margin="0,6" ColumnDefinitions="*,Auto,Auto">
-                <views:DraftLabel VerticalAlignment="Center" Label="{Binding Name}" HasDraft="{Binding HasDraft}" />
-                <Border
-                    Grid.Column="1"
-                    Margin="8,0"
-                    Padding="6,1"
-                    VerticalAlignment="Center"
-                    BorderBrush="{DynamicResource SemiColorBorder}"
-                    BorderThickness="1"
-                    CornerRadius="4"
-                    IsVisible="{Binding ShowRestartPending}">
-                    <TextBlock
-                        FontSize="12"
-                        Foreground="{DynamicResource SemiColorText2}"
-                        Text="{Binding RestartPendingMarkText}" />
-                </Border>
+            <Grid Margin="0,6" ColumnDefinitions="*,*" ColumnSpacing="12">
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <views:DraftLabel Label="{Binding Name}" HasDraft="{Binding HasDraft}" TextWrapping="Wrap" />
+                    <TextBlock FontSize="12" Foreground="{DynamicResource SemiColorText2}" TextWrapping="Wrap"
+                               Text="{Binding RestartPendingMarkText}" IsVisible="{Binding ShowRestartPending}" />
+                </StackPanel>
                 <ComboBox
-                    Grid.Column="2"
-                    MinWidth="220"
+                    Grid.Column="1"
+                    HorizontalAlignment="Stretch"
                     DropDownOpened="RefreshLayoutChoices"
                     ItemsSource="{Binding Options}"
                     SelectedItem="{Binding SelectedOption}">
@@ -126,37 +116,41 @@
                         CornerRadius="8"
                         IsVisible="{Binding HasPendingRestartChanges}">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock VerticalAlignment="Center" Text="{Binding RestartBannerText}" />
+                            <TextBlock VerticalAlignment="Center" Text="{Binding RestartBannerText}" TextWrapping="Wrap" Margin="0,0,8,0" />
                             <Button
                                 Grid.Column="1"
                                 Command="{Binding RestartNowCommand}"
                                 Content="{Binding RestartNowButtonTitle}" />
                         </Grid>
                     </Border>
-                    <Grid Grid.Row="1" ColumnDefinitions="240,*">
-                        <Border
-                            Background="{DynamicResource SemiColorBackground1}"
-                            BorderBrush="{DynamicResource SemiColorBorder}"
-                            BorderThickness="1"
-                            CornerRadius="8">
+                    <Grid Grid.Row="1" ColumnDefinitions="2*,5*">
+                        <Grid RowDefinitions="Auto,*" Margin="0,0,8,0">
+                            <TextBlock Margin="8,2,0,6" FontSize="12" Foreground="{DynamicResource SemiColorText2}"
+                                       Text="{Binding GroupListHeading}" TextWrapping="Wrap" />
                             <ListBox
+                                Grid.Row="1" SelectionMode="AlwaysSelected"
+                                AutomationProperties.Name="{x:Static resource:SettingsResources.GeneralSettingsTabTitle}"
                                 Background="Transparent"
                                 BorderThickness="0"
                                 ItemsSource="{Binding Groups}"
-                                SelectedItem="{Binding SelectedGroup}">
+                                SelectedItem="{Binding SelectedGroup, Mode=TwoWay}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <views:DraftLabel Label="{Binding Name}" HasDraft="{Binding HasDraft}" />
+                                        <views:DraftLabel Label="{Binding Name}" HasDraft="{Binding HasDraft}"
+                                                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
+                        </Grid>
+                        <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource SemiColorBorder}" Padding="8,0">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel DataContext="{Binding SelectedGroup}" Spacing="16" Margin="0,0,0,64">
+                                    <TextBlock FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Name}" />
+                                    <ItemsControl ItemsSource="{Binding Items}" />
+                                    <ContentControl Content="{Binding Panel}" />
+                                </StackPanel>
+                            </ScrollViewer>
                         </Border>
-                        <ScrollViewer Grid.Column="1" Margin="12,0,0,0">
-                            <StackPanel Margin="0,0,0,64">
-                                <ItemsControl ItemsSource="{Binding SelectedGroup.Items}" />
-                                <ContentControl DataContext="{Binding SelectedGroup}" Content="{Binding Panel}" />
-                            </StackPanel>
-                        </ScrollViewer>
                     </Grid>
                 </Grid>
             </TabItem>

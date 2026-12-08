@@ -58,8 +58,11 @@ public sealed class PluginStartupService
 
     public bool IsEnabled(string id)
     {
-        lock (_gate) return _values.GetValueOrDefault(id, true);
+        lock (_gate) return _values.GetValueOrDefault(StartupKey(id), true);
     }
+
+    // 用户的启动选择使用插件声明的键；删除仍定位该行对应的发现记录及程序集。
+    private string StartupKey(string id) => _plugins.TryGetValue(id, out var plugin) ? plugin.Key : id;
 
     internal bool IsEnabledAtStartup(string id)
     {
@@ -68,7 +71,11 @@ public sealed class PluginStartupService
 
     public bool IsPendingRestart(string id)
     {
-        lock (_gate) return _values.GetValueOrDefault(id, true) != _startupValues.GetValueOrDefault(id, true);
+        lock (_gate)
+        {
+            var key = StartupKey(id);
+            return _values.GetValueOrDefault(key, true) != _startupValues.GetValueOrDefault(key, true);
+        }
     }
 
     public bool TrySaveStartupChoices(IReadOnlyDictionary<string, bool> changes)
@@ -80,7 +87,7 @@ public sealed class PluginStartupService
             foreach (var (id, enabled) in changes)
             {
                 if (!_plugins.ContainsKey(id)) throw new ArgumentException("Unknown plugin identity.", nameof(changes));
-                snapshot[id] = enabled;
+                snapshot[_plugins[id].Key] = enabled;
             }
             if (!_file.TrySaveNow(snapshot)) return false;
             _values = snapshot;
@@ -93,7 +100,7 @@ public sealed class PluginStartupService
         lock (_gate)
         {
             if (!_plugins.ContainsKey(id)) throw new ArgumentException("Unknown plugin identity.", nameof(id));
-            _values[id] = enabled;
+            _values[_plugins[id].Key] = enabled;
             _file.ScheduleSave(new Dictionary<string, bool>(_values, StringComparer.Ordinal));
         }
     }
@@ -198,7 +205,8 @@ public sealed class PluginStartupService
         lock (_gate)
         {
             _plugins[plugin.Name] = new PluginStartupInfo(plugin.Name, plugin.AssemblyPath,
-                _startupValues.GetValueOrDefault(plugin.Name, true), loaded, plugin.Error?.Message);
+                _startupValues.GetValueOrDefault(plugin.Key, true), loaded, plugin.Error?.Message)
+                { Name = plugin.DisplayName, Key = plugin.Key };
         }
     }
 }
