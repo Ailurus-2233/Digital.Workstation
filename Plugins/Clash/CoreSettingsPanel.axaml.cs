@@ -26,7 +26,7 @@ public sealed partial class CoreSettingsPanel : UserControl
         bool exists = file.Exists;
         Download.IsEnabled = !service.Busy && !exists;
         UpdateButton.IsEnabled = DeleteButton.IsEnabled = !service.Busy && exists;
-        Feedback.Text = service.Operation == ClashOperation.Other ? ClashResources.Busy : service.Message;
+        BusyText.IsVisible = service.Operation == ClashOperation.Other;
         if (!exists)
         {
             revision++;

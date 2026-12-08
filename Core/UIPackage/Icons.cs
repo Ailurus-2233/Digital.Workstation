@@ -51,6 +51,9 @@ public static class Icons
     /// </summary>
     public const string Exit = "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z";
 
+    // 无填充面积的线段为菜单图标保留对称留白，叉号占图标槽的 14/18。
+    public const string MenuExit = "M3 3L21 21Z " + Exit;
+
     /// <summary>
     ///     信息圆圈，帮助菜单"关于"项
     /// </summary>

@@ -1,2 +1,9 @@
 <Project>
+    <!-- 旧版构建把布局 DLL 放在 Release 根目录。无 deps.json 的宿主会优先加载
+         这份同名文件，即使 LayoutCatalog 已选中 layouts 中的新版。 -->
+    <Target Name="RemoveLegacyRootLayoutAssembly" AfterTargets="Build"
+            Condition="'$(Configuration)' == 'Release' and '$(_InLayouts)' == 'true'
+                       and '$([MSBuild]::NormalizeDirectory($(TargetDir)))' == '$([MSBuild]::NormalizeDirectory($(BaseOutputPath), layouts))'">
+        <Delete Files="$(BaseOutputPath)$(TargetFileName)" Condition="Exists('$(TargetPath)')" />
+    </Target>
 </Project>

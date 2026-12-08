@@ -47,8 +47,6 @@ public sealed partial class NodeListView : UserControl
         var measuring = service.Operation == ClashOperation.Measuring;
         MeasureIcon.IsVisible = !measuring;
         MeasureSpinner.IsVisible = measuring;
-        Status.Text = service.Message;
-        Status.IsVisible = !string.IsNullOrEmpty(Status.Text);
         Filter(selectedKey);
     }
 

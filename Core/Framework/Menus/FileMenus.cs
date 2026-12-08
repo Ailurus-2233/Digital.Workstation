@@ -16,7 +16,7 @@ public class FileMenus
     /// <summary>
     ///     关闭整个应用
     /// </summary>
-    [MenuItem(typeof(SharedResources), nameof(SharedResources.MenuExitTitle), Order = 100, Icon = Icons.Exit)]
+    [MenuItem(typeof(SharedResources), nameof(SharedResources.MenuExitTitle), Order = 100, Icon = Icons.MenuExit)]
     public void Exit()
     {
         (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();

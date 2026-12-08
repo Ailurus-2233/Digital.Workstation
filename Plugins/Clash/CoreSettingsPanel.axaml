@@ -10,6 +10,6 @@
       <Button Name="UpdateButton" Content="{x:Static r:ClashResources.Update}" Click="Install" />
       <Button Name="DeleteButton" Content="{x:Static r:ClashResources.Delete}" Click="Remove" />
     </StackPanel>
-    <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Grid.Column="0" Name="Feedback" TextWrapping="Wrap" />
+    <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Name="BusyText" IsVisible="False" Text="{x:Static r:ClashResources.Busy}" />
   </Grid>
 </UserControl>
