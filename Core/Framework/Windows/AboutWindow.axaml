@@ -1,13 +1,12 @@
 ﻿<Window
     CanResize="False"
     Height="160"
-    Title="{x:Static localResource:WorkstationResources.AboutWindowTitle}"
+    Title="{x:Static resource:SharedResources.AboutWindowTitle}"
     Width="360"
     WindowStartupLocation="CenterOwner"
-    x:Class="DigitalWorkstation.Workstation.Views.AboutWindow"
+    x:Class="DigitalWorkstation.Core.Framework.Windows.AboutWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:resource="clr-namespace:DigitalWorkstation.Core.Resource;assembly=DigitalWorkstation.Core.Resource"
-    xmlns:localResource="clr-namespace:DigitalWorkstation.Workstation.Resources"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">

@@ -6,6 +6,7 @@ using DigitalWorkstation.Core.Abstractions.Menus;
 using DigitalWorkstation.Core.Abstractions.Settings;
 using DigitalWorkstation.Core.Common;
 using DigitalWorkstation.Core.Framework.Settings;
+using DigitalWorkstation.Core.Framework.Menus;
 
 namespace DigitalWorkstation.Core.Framework.Contributions;
 
@@ -43,6 +44,9 @@ public class ShellContributionCollector(ShellContributionCatalog catalog, Settin
     {
         return catalog.Get<IMenuItemContribution>().ToArray();
     }
+
+    public IReadOnlyList<MenuItemViewModel> GetMenuBarItems() =>
+        MenuTreeBuilder.Build(GetMenuItems()).Select(node => MenuItemViewModel.FromSubmenu(node, isTopLevel: true)).ToArray();
 
     /// <summary>
     ///     收集全部命令贡献，按 Order 升序、同 Order 按解析后标题字典序（Ordinal）；

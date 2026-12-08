@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Input;
-using Avalonia.Layout;
 using DigitalWorkstation.Core.Abstractions.Commands;
 using DigitalWorkstation.Core.Common;
 using DigitalWorkstation.Core.Framework.Layout;
@@ -47,80 +46,13 @@ public abstract class FrameworkWindow : UrsaWindow
             Gesture = new KeyGesture(Key.P, KeyModifiers.Control),
             Command = new DelegateCommand(_palette.Open)
         });
-        // macOS 使用屏幕顶部的系统菜单栏，避免窗口内菜单与 traffic-light 按钮重叠；
-        // 其他平台保留标题栏内菜单，项模板入窗口 DataTemplates 供任意深度子菜单复用。
-        if (!OperatingSystem.IsMacOS())
-        {
-            LeftContent = new Menu
-            {
-                Classes = { "chrome-menu" },
-                VerticalAlignment = VerticalAlignment.Center,
-                [!ItemsControl.ItemsSourceProperty] = new Binding("MenuBarItems")
-            };
-        }
-        DataTemplates.Add(new FuncDataTemplate<MenuItemViewModel>((item, _) => BuildMenuItemHeader(item!)));
+        if (!OperatingSystem.IsMacOS()) LeftContent = new TitleBarMenu();
         UpdateLayoutTemplate();
     }
 
     public void AddOverlay(Control overlay) => _layers.Children.Add(overlay);
 
-    /// <summary>
-    ///     菜单项头部：图标槽位 + 标题。弹出层内的项始终预留 14×14 槽位（null 图标渲染空 PathIcon，
-    ///     文本与有图标项对齐）；标题栏顶层菜单不预留（<see cref="MenuItemViewModel.IsTopLevel" />）。
-    ///     图标前景色由 chrome-menu 样式接管
-    /// </summary>
-    private static Control BuildMenuItemHeader(MenuItemViewModel item)
-    {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        if (item.Icon is { } icon)
-        {
-            panel.Children.Add(new PathIcon { Data = icon, Width = 14, Height = 14 });
-        }
-        else if (!item.IsTopLevel)
-        {
-            panel.Children.Add(new PathIcon { Width = 14, Height = 14 });
-        }
-        panel.Children.Add(new TextBlock { Text = item.Title });
-        return panel;
-    }
-
-    /// <summary>
-    ///     在 macOS 上把菜单呈现模型映射到系统菜单栏；其他平台保持标题栏内菜单不变。
-    ///     调用方应在模块贡献收集完成后调用一次。
-    /// </summary>
-    protected void RegisterNativeMenu(IEnumerable<MenuItemViewModel> items)
-    {
-        if (!OperatingSystem.IsMacOS())
-        {
-            return;
-        }
-
-        var menu = new NativeMenu();
-        foreach (var item in items)
-        {
-            menu.Add(ToNativeMenuItem(item));
-        }
-        NativeMenu.SetMenu(this, menu);
-    }
-
-    private static NativeMenuItem ToNativeMenuItem(MenuItemViewModel item)
-    {
-        var nativeItem = new NativeMenuItem(item.Title) { Command = item.Command };
-        if (item.Children.Count == 0)
-        {
-            return nativeItem;
-        }
-
-        var submenu = new NativeMenu();
-        foreach (var child in item.Children)
-        {
-            submenu.Add(child is MenuItemViewModel childItem
-                ? ToNativeMenuItem(childItem)
-                : new NativeMenuItemSeparator());
-        }
-        nativeItem.Menu = submenu;
-        return nativeItem;
-    }
+    protected void RegisterNativeMenu(IEnumerable<MenuItemViewModel> items) => TitleBarMenu.SetNativeMenu(this, items);
 
     /// <summary>
     ///     继承 UrsaWindow 的窗口主题（标题栏 chrome、模板与焦点行为）

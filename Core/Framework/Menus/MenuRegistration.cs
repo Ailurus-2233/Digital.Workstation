@@ -1,4 +1,5 @@
 using DigitalWorkstation.Core.Services.Contributions;
+using DigitalWorkstation.Core.Framework.Windows;
 using System.Reflection;
 using DigitalWorkstation.Core.Framework.Contributions;
 using DigitalWorkstation.Core.Abstractions.Menus;
@@ -15,6 +16,13 @@ namespace DigitalWorkstation.Core.Framework.Menus;
 /// </summary>
 public static class MenuRegistration
 {
+    /// <summary>注册布局共享的退出和关于菜单。</summary>
+    public static void RegisterApplicationMenus(this IContainerRegistry registry)
+    {
+        registry.Register<AboutWindow>();
+        registry.RegisterMenus(typeof(MenuRegistration).Assembly);
+    }
+
     /// <summary>
     ///     扫描 <paramref name="assembly" /> 中的菜单类并注册。模块在自身 RegisterTypes 中调用，
     ///     传入本模块程序集；不做全局程序集扫描

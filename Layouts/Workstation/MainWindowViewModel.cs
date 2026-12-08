@@ -196,9 +196,9 @@ public partial class MainWindowViewModel : ObservableObject
             _mainViewsById[mainView.Id] = mainView;
         }
         LoadToolViews(_persistence.Load());
-        foreach (var submenu in MenuTreeBuilder.Build(_collector.GetMenuItems()))
+        foreach (var menu in _collector.GetMenuBarItems())
         {
-            MenuBarItems.Add(MenuItemViewModel.FromSubmenu(submenu, isTopLevel: true));
+            MenuBarItems.Add(menu);
         }
         foreach (var item in _collector.GetStatusBarItems())
         {

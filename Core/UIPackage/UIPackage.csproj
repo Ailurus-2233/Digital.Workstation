@@ -7,6 +7,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <AvaloniaResource Include="..\..\Launcher\Assets\AppIcon.png" Link="Assets\AppIcon.png" />
+    </ItemGroup>
+
+    <ItemGroup>
       <EmbeddedResource Include="palettes.json" LogicalName="palettes.json" />
       <ProjectReference Include="../Abstractions/Abstractions.csproj" />
       <PackageReference Include="Avalonia" Version="11.3.20" />

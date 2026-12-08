@@ -86,29 +86,13 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="AboutWindowTitle" xml:space="preserve">
-    <value>About Digital Workstation</value>
-    <comment>About window title</comment>
-  </data>
   <data name="SettingsNavigationTitle" xml:space="preserve">
     <value>Settings</value>
     <comment>Title of the shell built-in Settings navigation item</comment>
   </data>
-  <data name="MenuFileTitle" xml:space="preserve">
-    <value>File</value>
-    <comment>Title of the top-level "File" menu</comment>
-  </data>
   <data name="MenuViewTitle" xml:space="preserve">
     <value>View</value>
     <comment>Title of the top-level "View" menu</comment>
-  </data>
-  <data name="MenuHelpTitle" xml:space="preserve">
-    <value>Help</value>
-    <comment>Title of the top-level "Help" menu</comment>
-  </data>
-  <data name="MenuExitTitle" xml:space="preserve">
-    <value>Exit</value>
-    <comment>Title of the File menu "Exit" item</comment>
   </data>
   <data name="ReturnHomeTitle" xml:space="preserve">
     <value>Go Home</value>
@@ -117,10 +101,6 @@
   <data name="MenuPreferencesTitle" xml:space="preserve">
     <value>Preferences</value>
     <comment>Title of the File menu "Preferences" item</comment>
-  </data>
-  <data name="MenuAboutTitle" xml:space="preserve">
-    <value>About</value>
-    <comment>Title of the Help menu "About" item</comment>
   </data>
   <data name="ToggleSideBarTitle" xml:space="preserve">
     <value>Toggle Side Bar</value>

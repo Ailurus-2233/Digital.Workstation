@@ -37,34 +37,14 @@ public static class WorkstationResources
     public static string HomeNoPlugins => ResourceText.Get(typeof(WorkstationResources), nameof(HomeNoPlugins));
 
     /// <summary>
-    ///     关于窗口标题
-    /// </summary>
-    public static string AboutWindowTitle => ResourceText.Get(typeof(WorkstationResources), nameof(AboutWindowTitle));
-
-    /// <summary>
     ///     shell 预置"设置"导航项的标题
     /// </summary>
     public static string SettingsNavigationTitle => ResourceText.Get(typeof(WorkstationResources), nameof(SettingsNavigationTitle));
 
     /// <summary>
-    ///     顶层"文件"菜单的标题
-    /// </summary>
-    public static string MenuFileTitle => ResourceText.Get(typeof(WorkstationResources), nameof(MenuFileTitle));
-
-    /// <summary>
     ///     顶层"视图"菜单的标题
     /// </summary>
     public static string MenuViewTitle => ResourceText.Get(typeof(WorkstationResources), nameof(MenuViewTitle));
-
-    /// <summary>
-    ///     顶层"帮助"菜单的标题
-    /// </summary>
-    public static string MenuHelpTitle => ResourceText.Get(typeof(WorkstationResources), nameof(MenuHelpTitle));
-
-    /// <summary>
-    ///     文件菜单"退出"项的标题
-    /// </summary>
-    public static string MenuExitTitle => ResourceText.Get(typeof(WorkstationResources), nameof(MenuExitTitle));
 
     /// <summary>
     ///     回到主页命令与文件菜单项的标题
@@ -75,11 +55,6 @@ public static class WorkstationResources
     ///     文件菜单"首选项"项的标题
     /// </summary>
     public static string MenuPreferencesTitle => ResourceText.Get(typeof(WorkstationResources), nameof(MenuPreferencesTitle));
-
-    /// <summary>
-    ///     帮助菜单"关于"项的标题
-    /// </summary>
-    public static string MenuAboutTitle => ResourceText.Get(typeof(WorkstationResources), nameof(MenuAboutTitle));
 
     /// <summary>
     ///     SideBar 显隐切换项的标题（视图菜单）

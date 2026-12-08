@@ -30,7 +30,7 @@
         <Grid Margin="32" MaxWidth="840" RowDefinitions="Auto,Auto" HorizontalAlignment="Stretch">
             <Grid ColumnDefinitions="*,24,2*" Margin="0,16,0,36">
                 <Image Width="112" Height="112" HorizontalAlignment="Right" VerticalAlignment="Center"
-                       Source="avares://DigitalWorkstation.Workstation/Assets/AppIcon.png" />
+                       Source="avares://DigitalWorkstation.Core.UIPackage/Assets/AppIcon.png" />
                 <StackPanel Grid.Column="2" Spacing="14" MaxWidth="520"
                             HorizontalAlignment="Left" VerticalAlignment="Center">
                     <TextBlock Text="{x:Static resource:SharedResources.ProductName}" FontSize="28" FontWeight="SemiBold"
