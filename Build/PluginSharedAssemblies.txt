@@ -7,7 +7,6 @@ Avalonia.Controls.DataGrid
 Avalonia.DesignerSupport
 Avalonia.Desktop
 Avalonia.Dialogs
-Avalonia.Fonts.Inter
 Avalonia.FreeDesktop
 Avalonia.Markup
 Avalonia.Markup.Xaml

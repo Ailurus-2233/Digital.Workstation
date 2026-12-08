@@ -84,4 +84,6 @@
   </data>
   <data name="NetworkProxy" xml:space="preserve"><value>网络代理</value></data>
   <data name="InterfacePaletteName" xml:space="preserve"><value>界面配色</value></data>
+  <data name="InterfaceFontName" xml:space="preserve"><value>界面字体</value></data>
+  <data name="SystemDefaultFont" xml:space="preserve"><value>系统默认</value></data>
 </root>

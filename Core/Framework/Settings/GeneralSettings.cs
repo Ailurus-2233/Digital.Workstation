@@ -15,6 +15,7 @@ public static class GeneralSettings
 {
     public const string GroupId = "framework.general";
     public const string PaletteSettingId = "appearance.palette";
+    public const string FontSettingId = "appearance.fontFamily";
     private const string ProxyGroupId = "framework.network-proxy";
 
     [SettingItem(ProxyGroupId, typeof(FrameworkResources), nameof(NetworkProxy), Id = ProxySettings.SettingId)]
@@ -35,6 +36,10 @@ public static class GeneralSettings
     [SettingItem(GroupId, typeof(FrameworkResources), nameof(FrameworkResources.InterfacePaletteName),
         Id = PaletteSettingId, DefaultValue = ApplicationPalette.DefaultId)]
     public static string Palette => ApplicationPalette.DefaultId;
+
+    [SettingItem(GroupId, typeof(FrameworkResources), nameof(FrameworkResources.InterfaceFontName),
+        Id = FontSettingId, DefaultValue = ApplicationFont.SystemDefault)]
+    public static string FontFamily => ApplicationFont.SystemDefault;
 
     // 无 Prism 设置服务的布局也从同一份配置恢复配色。
     public static string ReadStartupPalette(string settingsPath) =>

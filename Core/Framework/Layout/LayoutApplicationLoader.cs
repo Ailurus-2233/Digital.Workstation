@@ -33,6 +33,7 @@ public static class LayoutApplicationLoader
         public override void Initialize()
         {
             Styles.AddRange(new WorkstationTheme());
+            ApplicationFont.Apply(this, LayoutSetting.ReadString(SettingsService.FilePath, GeneralSettings.FontSettingId));
             var catalog = ApplicationPalette.Current;
             catalog.Start(this, GeneralSettings.ReadStartupPalette(SettingsService.FilePath, catalog));
         }

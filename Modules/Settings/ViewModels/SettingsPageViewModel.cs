@@ -209,6 +209,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject, IEditableT
     private SettingItemModel? CreateItemModel(SettingItemContribution contribution)
     {
         if (contribution.Id == GeneralSettings.PaletteSettingId) return new PaletteSettingItemModel(contribution, _settings);
+        if (contribution.Id == GeneralSettings.FontSettingId) return new FontSettingItemModel(contribution, _settings);
         if (contribution.Id == LayoutSetting.Id) return new LayoutSettingItemModel(contribution, _settings);
         if (contribution.Id == ProxySettings.SettingId) return new ProxySettingItemModel(contribution, _settings, _network);
         if (contribution.ValueType == typeof(string)) return new StringSettingItemModel(contribution, _settings);

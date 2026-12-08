@@ -5,7 +5,7 @@
 ## 技术栈
 
 - .NET 10（见 global.json）
-- UI：Avalonia Desktop（Fluent 主题、Inter 字体）
+- UI：Avalonia Desktop。在“设置 → 常规 → 界面字体”中选择本机已安装的字体，保存后立即应用到整个界面。默认跟随系统，已选字体被卸载时也会回退到系统默认字体。
 - 框架：Prism.Avalonia + DryIoc（DI / 模块化 / EventAggregator）
 - MVVM：CommunityToolkit.Mvvm
 - 日志：Serilog（控制台输出）

@@ -269,9 +269,10 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
             basicServices.Start();
             var settings = Container.Resolve<ISettingsService>();
             ApplyLanguageSetting(settings);
+            ApplicationFont.Apply(this, settings.Get<string>(GeneralSettings.FontSettingId));
             ApplicationPalette.Current.Start(this, settings.Get<string>(GeneralSettings.PaletteSettingId));
             Container.Resolve<IEventAggregator>().GetEvent<SettingChangedEvent>()
-                .Subscribe(ApplyPaletteChange, ThreadOption.UIThread);
+                .Subscribe(ApplyAppearanceChange, ThreadOption.UIThread);
         }
         catch
         {
@@ -282,10 +283,12 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
         ResolveFrameworkServices();
     }
 
-    private void ApplyPaletteChange(SettingChanged change)
+    private void ApplyAppearanceChange(SettingChanged change)
     {
         if (change is { SettingId: GeneralSettings.PaletteSettingId, NewValue: string choice })
             ApplicationPalette.Current.Apply(this, choice);
+        if (change.SettingId == GeneralSettings.FontSettingId)
+            ApplicationFont.Apply(this, change.NewValue as string);
     }
     
     private void ResolveFrameworkServices()

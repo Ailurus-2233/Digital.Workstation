@@ -71,7 +71,6 @@ public static class Launcher
     {
         return LayoutApplicationLoader.Configure(LayoutSetting.ReadForStartup(settingsPath))
             .UsePlatformDetect()
-            .WithInterFont()
             .LogToTrace()
             .WithDeveloperTools();
     }
