@@ -6,6 +6,14 @@ namespace DigitalWorkstation.MailReader;
 
 public sealed record MailMessage(string Id, string Subject, string From, string To, DateTimeOffset Date, string Body)
 {
+    public string Cc { get; init; } = "";
+    public string? MessageId { get; init; }
+    public string? InReplyTo { get; init; }
+    public string? ReferenceChain { get; init; }
+    public bool HasReplyHeader { get; init; }
+    public bool DataTablesParsed { get; init; }
+    internal bool NeedsTableRefresh => !DataTablesParsed && Content?.Blocks.Any(b =>
+        b.Runs.Count(r => r is { Text: " | ", Bold:false, Italic:false, Link:null }) >= 3) == true;
     public MailContent? Content { get; init; }
     public string DisplayDate => Date.ToLocalTime().ToString("g");
 }

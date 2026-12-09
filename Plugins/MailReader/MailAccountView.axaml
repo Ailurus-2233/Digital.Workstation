@@ -8,6 +8,5 @@
             <Button Grid.Column="1" Name="AuthenticateButton" Content="{x:Static r:MailResources.Authenticate}" Click="Authenticate" />
         </Grid>
         <CheckBox Name="RememberCode" IsChecked="False" Content="{x:Static r:MailResources.RememberLoginCode}" />
-        <TextBlock Name="Feedback" TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>

@@ -32,7 +32,7 @@ internal sealed class MailCache(string directory) : IMailCache
         if (stream.Length > 512L * 1024 * 1024) throw new InvalidDataException("Cache exceeds size limit.");
         var snapshot = await JsonSerializer.DeserializeAsync<Snapshot>(stream, cancellationToken: token);
         if (snapshot is null || snapshot.Version != 1 || snapshot.Key != key || snapshot.Messages is null
-            || snapshot.Messages.Length > 100 || snapshot.Messages.Any(m => !IsValid(m, key))
+            || snapshot.Messages.Any(m => !IsValid(m, key))
             || snapshot.Messages.Select(m => m.Id).Distinct(StringComparer.Ordinal).Count() != snapshot.Messages.Length)
             throw new InvalidDataException("Invalid cache snapshot.");
         return snapshot.Messages.OrderByDescending(m => m.Date).ToArray();
@@ -61,7 +61,7 @@ internal sealed class MailCache(string directory) : IMailCache
         var path = CachePath(key);
         // The protocol fetch has already selected the newest server positions. Do not select
         // another date-based window here: message dates can disagree with server order.
-        var cached = messages.DistinctBy(m => m.Id, StringComparer.Ordinal).Take(100).Select(m => m with
+        var cached = messages.DistinctBy(m => m.Id, StringComparer.Ordinal).Select(m => m with
         {
             Content = m.Content is not { } c ? null : new MailContent(c.Blocks, InlineImages(c),
                 c.Attachments.Select(a => a with { CachedSize = a.Size, Data = null }).ToArray())

@@ -20,8 +20,19 @@
         <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />
     </ItemGroup>
     <ItemGroup>
+        <EmbeddedResource Include="Prototype/agenda.png" LogicalName="reading-preview-agenda.png" />
         <InternalsVisibleTo Include="MailReader.DataFlowTests" />
         <InternalsVisibleTo Include="NetworkProxy.DataFlowTests" />
+    </ItemGroup>
+    <ItemGroup>
+      <Compile Update="MailListView.axaml.cs">
+        <DependentUpon>MailListView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="MailReadingView.axaml.cs">
+        <DependentUpon>MailReadingView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
     </ItemGroup>
     <!-- Sample was replaced, so an incremental build must not rediscover its stale entry DLL. -->
     <Target Name="RemoveRetiredSampleEntry" BeforeTargets="Build">

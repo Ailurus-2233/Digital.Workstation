@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using DigitalWorkstation.Core.Abstractions.Contributions;
 using DigitalWorkstation.MailReader.Resources;
 
@@ -20,16 +21,24 @@ public partial class MailListView : UserControl
 
     private void OnMessageTapped(object? sender, TappedEventArgs e)
     {
-        if (e.Source is Control { DataContext: MailMessage message } && DataContext is MailService service)
-            service.OpenMessageCommand.Execute(message);
+        if (sender is Control { DataContext: MailThread node } control)
+            Activate(node, control.FindAncestorOfType<TreeViewItem>());
     }
 
     private void OnMessageKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && sender is ListBox { SelectedItem: MailMessage message } && DataContext is MailService service)
+        if (e.Key == Key.Enter && sender is TreeView { SelectedItem: MailThread node })
         {
-            service.OpenMessageCommand.Execute(message);
+            Activate(node, (e.Source as Control)?.FindAncestorOfType<TreeViewItem>(includeSelf: true));
             e.Handled = true;
         }
+    }
+    private void Activate(MailThread node, TreeViewItem? item)
+    {
+        if (node.IsGroup)
+        {
+            if (item != null) item.SetCurrentValue(TreeViewItem.IsExpandedProperty, !item.IsExpanded);
+        }
+        else if (DataContext is MailService service) service.OpenMessageCommand.Execute(node.Message);
     }
 }

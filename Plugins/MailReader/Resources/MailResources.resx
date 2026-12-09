@@ -9,7 +9,8 @@
 <data name="ImageOmitted" xml:space="preserve"><value>图片未加载</value></data>
 <data name="InvalidConfiguration" xml:space="preserve"><value>连接设置无效：请检查服务器、用户名、1–65535 的端口和 TLS 方式。</value></data>
 <data name="Loaded" xml:space="preserve"><value>已读取 {0} 封邮件，请在列表中选择。</value></data>
-<data name="Loading" xml:space="preserve"><value>正在连接并读取最近 100 封邮件…</value></data>
+<data name="Loading" xml:space="preserve"><value>正在同步收件箱…</value></data>
+<data name="LoadOlder" xml:space="preserve"><value>加载更早邮件（最多 100 封）</value></data>
 <data name="NoSubject" xml:space="preserve"><value>（无主题）</value></data>
 <data name="Password" xml:space="preserve"><value>登录码（客户端授权码）</value></data>
 <data name="PasswordRequired" xml:space="preserve"><value>请输入邮箱的客户端授权码。</value></data>
@@ -38,7 +39,7 @@
 <data name="CacheSaved" xml:space="preserve"><value>本地缓存已更新；连接失败时仍可阅读。</value></data>
 <data name="CacheReadFailed" xml:space="preserve"><value>本地缓存读取失败或内容无效；可尝试联网刷新。</value></data>
 <data name="CacheWriteFailed" xml:space="preserve"><value>本地缓存保存失败；此前磁盘缓存保留，当前新邮件仅在会话中可用。</value></data>
-<data name="AttachmentOffline" xml:space="preserve"><value>附件未缓存，离线不可下载；请联网刷新后保存。</value></data>
+<data name="AttachmentOffline" xml:space="preserve"><value>附件在离线情况不可下载，请刷新后重试。</value></data>
   <data name="ProxyFailed" xml:space="preserve"><value>代理连接失败，请检查代理地址、凭据和服务状态。</value></data>
 <data name="MessageList" xml:space="preserve"><value>邮件列表</value></data>
 <data name="Authenticate" xml:space="preserve"><value>认证</value></data>
@@ -50,4 +51,24 @@
 <data name="LoginConnectionFailed" xml:space="preserve"><value>连接邮箱失败，请检查网络和服务器设置。</value></data>
 <data name="RememberLoginCode" xml:space="preserve"><value>记住登录码</value></data>
 <data name="SignInHint" xml:space="preserve"><value>请在设置 → 邮件阅读中输入登录码并认证。</value></data>
+  <data name="MessageBody" xml:space="preserve"><value>邮件正文</value></data>
+  <data name="SaveImagesZip" xml:space="preserve"><value>打包保存图片</value></data>
+  <data name="ImageBundleDetail" xml:space="preserve"><value>ZIP · {0} 张</value></data>
+  <data name="ImagePreviewUnavailable" xml:space="preserve"><value>无法预览此格式或图片已损坏，仍可保存原文件。</value></data>
+  <data name="TransferSize" xml:space="preserve"><value>传输大小 {0}</value></data>
+  <data name="NoMessagesToDisplay" xml:space="preserve"><value>暂无可显示的邮件。</value></data>
+  <data name="AllMailImages" xml:space="preserve"><value>邮件全部图片</value></data>
+  <data name="ImagesZipName" xml:space="preserve"><value>邮件图片.zip</value></data>
+  <data name="Cc" xml:space="preserve"><value>抄送人</value></data>
+  <data name="ReplyLayout" xml:space="preserve"><value>回复阅读</value></data>
+  <data name="ReplyFocus" xml:space="preserve"><value>只看本次回复</value></data>
+  <data name="ReplyIndex" xml:space="preserve"><value>按段浏览</value></data>
+  <data name="CurrentReply" xml:space="preserve"><value>本次回复</value></data>
+  <data name="QuotedReply" xml:space="preserve"><value>历史引用</value></data>
+  <data name="ReplySections" xml:space="preserve"><value>邮件段落</value></data>
+  <data name="ForwardedMessage" xml:space="preserve"><value>转发邮件</value></data>
+  <data name="Conversation" xml:space="preserve"><value>会话</value></data>
+  <data name="MailAuthenticated" xml:space="preserve"><value>邮箱认证通过。</value></data>
+  <data name="MailLoadCompleted" xml:space="preserve"><value>邮件加载完成，当前共 {0} 封。</value></data>
+  <data name="MailLoadFailed" xml:space="preserve"><value>邮件加载失败。{0}</value></data>
 </root>

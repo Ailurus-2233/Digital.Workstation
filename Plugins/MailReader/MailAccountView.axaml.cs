@@ -19,7 +19,7 @@ public partial class MailAccountView : UserControl
     {
         _service = service;
         InitializeComponent();
-        LoginCode.TextChanged += (_, _) => ClearFeedback();
+        LoginCode.TextChanged += (_, _) => _request?.Cancel();
         DataContextChanged += (_, _) =>
         {
             if (_group is not null) _group.PropertyChanged -= OnDraftChanged;
@@ -42,16 +42,10 @@ public partial class MailAccountView : UserControl
 
     private void ResetLoginInput(MailAccount? account)
     {
-        ClearFeedback();
+        _request?.Cancel();
         LoginCode.Clear();
         RememberCode.IsChecked = false;
         _inputAccount = account;
-    }
-
-    private void ClearFeedback()
-    {
-        _request?.Cancel();
-        Feedback.Text = "";
     }
 
     private async void Authenticate(object? sender, RoutedEventArgs e)
@@ -60,15 +54,15 @@ public partial class MailAccountView : UserControl
         using var request = new CancellationTokenSource();
         _request = request;
         AuthenticateButton.IsEnabled = RememberCode.IsEnabled = false;
-        Feedback.Text = MailResources.Authenticating;
+        AuthenticateButton.Content = MailResources.Authenticating;
         try
         {
-            var status = await _service.AuthenticateAsync(draft, account, LoginCode.Text ?? "", RememberCode.IsChecked == true, request.Token);
-            if (!request.IsCancellationRequested) Feedback.Text = status;
+            await _service.AuthenticateAsync(draft, account, LoginCode.Text ?? "", RememberCode.IsChecked == true, request.Token);
         }
         finally
         {
             _request = null;
+            AuthenticateButton.Content = MailResources.Authenticate;
             AuthenticateButton.IsEnabled = RememberCode.IsEnabled = true;
         }
     }

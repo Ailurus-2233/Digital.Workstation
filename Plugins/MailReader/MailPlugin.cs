@@ -6,6 +6,7 @@ using DigitalWorkstation.Core.Framework.Settings;
 using DigitalWorkstation.Core.Services.Contributions;
 using DigitalWorkstation.Core.Services.Lifecycle;
 using DigitalWorkstation.MailReader.Resources;
+using DigitalWorkstation.MailReader.Prototype;
 
 namespace DigitalWorkstation.MailReader;
 
@@ -23,9 +24,12 @@ public sealed class MailPlugin : IModule
         registry.RegisterToolViews(typeof(MailPlugin).Assembly);
         registry.RegisterShellContribution<IMainViewContribution, MailMainView>();
         registry.Register<MailAccountView>();
-        registry.Register<MailReadingView>();
+        registry.Register(typeof(MailReadingView), provider => new MailReadingView(provider.Resolve<MailService>()));
     }
-    public void OnInitialized(IContainerProvider provider) { }
+    public void OnInitialized(IContainerProvider provider)
+    {
+        if (ReadingPreview.ShowSampleAtStartup) ReadingPreview.OpenWhenReady(provider.Resolve<IEventAggregator>());
+    }
 }
 
 public sealed class MailMainView : IMainViewContribution
