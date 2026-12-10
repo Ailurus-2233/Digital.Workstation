@@ -25,11 +25,11 @@
         <InternalsVisibleTo Include="NetworkProxy.DataFlowTests" />
     </ItemGroup>
     <ItemGroup>
-      <Compile Update="MailListView.axaml.cs">
+      <Compile Update="Inbox/MailListView.axaml.cs">
         <DependentUpon>MailListView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="MailReadingView.axaml.cs">
+      <Compile Update="Reading/MailReadingView.axaml.cs">
         <DependentUpon>MailReadingView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>

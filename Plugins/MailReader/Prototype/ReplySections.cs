@@ -1,3 +1,5 @@
+using DigitalWorkstation.MailReader.Inbox;
+using DigitalWorkstation.MailReader.Reading;
 using System.Text;
 using System.Text.RegularExpressions;
 using DigitalWorkstation.MailReader.Resources;

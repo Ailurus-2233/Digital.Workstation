@@ -26,9 +26,12 @@
 	- DashBoard：启动台（DashBoardWindow 进度窗）：显示核心服务初始化与逐模块加载进度（模块名 + i/N），模块失败时提供"继续（跳过）/退出"；另向状态栏贡献"启动台"条目
 
 - Plugins/
-	- MailReader：通过 [Plugin] 自动发现的邮件阅读插件，在主要侧边栏列出 IMAP 或 POP3 收件箱邮件。点击邮件，在以主题命名的主标签页中阅读正文；再次点击同一封邮件会回到已有标签。
+	- [Clash](Plugins/Clash/) 提供本地代理。订阅侧栏和节点列表在 `Views/`，端口与内核设置面板在 `Settings/`，界面状态和命令在 `ViewModels/`，代理服务和内核管理在 `Services/`，中英文文案在 `Resources/`。
+	- [MailReader](Plugins/MailReader/) 提供 IMAP 和 POP3 邮件阅读。`Accounts/` 负责账户设置与凭据，`Inbox/` 负责收信、缓存和列表，`Reading/` 负责正文解析与显示，`Attachments/` 负责附件展示与保存。阅读原型和本地化文案分别在 `Prototype/` 和 `Resources/`。
 
 ## 目录结构说明
+
+C# 文件的命名空间由项目的 `RootNamespace` 加上文件所在的相对目录组成。项目根目录直接使用 `RootNamespace`。例如，`Plugins/Clash/Views/ClashView.axaml.cs` 使用 `DigitalWorkstation.Clash.Views`，对应 XAML 的 `x:Class` 为 `DigitalWorkstation.Clash.Views.ClashView`。
 
 - Build/：统一的 MSBuild 配置（输出目录、依赖 DLL 归档/裁剪等）
 - Core/：跨模块共享的“核心库”（抽象、框架、模型、基础设施）
@@ -134,6 +137,8 @@ Build/Base.props 统一将输出写入解决方案根目录的 Output/$(Configur
 4. dotnet build -c Debug 或 Release 验证模块加载。
 
 ## 如何新增插件（最小步骤）
+
+插件视图通过 Prism 获取依赖，使用 CommunityToolkit.Mvvm 的可观察属性和命令绑定交互。独立页面可以启用 Prism 的 `ViewModelLocator`。宿主传入设置草稿或邮件文档时，视图保留该数据上下文，内部表单或阅读区域绑定自己的 ViewModel。焦点、滚动、系统文件选择器和控件绘制由视图处理。
 
 1. 在 Plugins/<插件名>/ 下新增 net10.0 类库项目，引用 Core/Abstractions 与所需的 Core/Framework 等宿主项目。
 2. 在入口 DLL 中声明唯一一个带 [Plugin] 标记的公开 IModule 实现；RegisterTypes / OnInitialized 与 Modules 中的模块一致。无需在 WorkstationApplication 中调用 AddModule。

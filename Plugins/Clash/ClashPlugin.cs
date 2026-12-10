@@ -1,3 +1,8 @@
+using DigitalWorkstation.Clash.Resources;
+using DigitalWorkstation.Clash.Services;
+using DigitalWorkstation.Clash.Settings;
+using DigitalWorkstation.Clash.ViewModels;
+using DigitalWorkstation.Clash.Views;
 using DigitalWorkstation.Core.Abstractions.Plugins;
 using DigitalWorkstation.Core.Framework.Contributions;
 using DigitalWorkstation.Core.Services.Lifecycle;
@@ -16,6 +21,7 @@ public sealed class ClashPlugin : IModule
         registry.RegisterSettings(typeof(ClashPlugin).Assembly);
         registry.RegisterShellContribution<IMainViewContribution, ClashMainView>();
         registry.Register<NodeListView>();
+        Prism.Mvvm.ViewModelLocationProvider.Register<CoreSettingsPanel, CoreSettingsPanelViewModel>();
         registry.Register<CoreSettingsPanel>();
         registry.RegisterToolViews(typeof(ClashPlugin).Assembly);
     }

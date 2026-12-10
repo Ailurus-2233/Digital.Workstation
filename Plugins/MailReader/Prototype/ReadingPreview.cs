@@ -1,3 +1,5 @@
+using DigitalWorkstation.MailReader.Inbox;
+using DigitalWorkstation.MailReader.Reading;
 using DigitalWorkstation.Core.Common.Events;
 
 namespace DigitalWorkstation.MailReader.Prototype;

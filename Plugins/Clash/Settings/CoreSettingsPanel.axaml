@@ -1,0 +1,17 @@
+<UserControl xmlns:prism="http://prismlibrary.com/" prism:ViewModelLocator.AutoWireViewModel="True"
+             xmlns:r="using:DigitalWorkstation.Clash.Resources"
+             xmlns:vm="using:DigitalWorkstation.Clash.ViewModels" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:CompileBindings="True" x:DataType="vm:CoreSettingsPanelViewModel" x:Class="DigitalWorkstation.Clash.Settings.CoreSettingsPanel">
+  <Grid Margin="0,12" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+    <StackPanel VerticalAlignment="Center">
+      <TextBlock Text="{x:Static r:ClashResources.Core}" FontWeight="SemiBold" />
+      <TextBlock Name="VersionText" Text="{Binding VersionText}" TextWrapping="Wrap" />
+    </StackPanel>
+    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+      <Button Name="Download" IsEnabled="{Binding CanDownload}" Content="{x:Static r:ClashResources.Download}" Command="{Binding InstallCommand}" />
+      <Button Name="UpdateButton" IsEnabled="{Binding CanManage}" Content="{x:Static r:ClashResources.Update}" Command="{Binding InstallCommand}" />
+      <Button Name="DeleteButton" Content="{x:Static r:ClashResources.Delete}" IsEnabled="{Binding CanManage}" Command="{Binding RemoveCommand}" />
+    </StackPanel>
+    <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Name="BusyText" IsVisible="{Binding IsBusy}" Text="{x:Static r:ClashResources.Busy}" />
+  </Grid>
+</UserControl>

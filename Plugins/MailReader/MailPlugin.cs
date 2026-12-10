@@ -1,3 +1,6 @@
+using DigitalWorkstation.MailReader.Accounts;
+using DigitalWorkstation.MailReader.Inbox;
+using DigitalWorkstation.MailReader.Reading;
 using DigitalWorkstation.Core.Abstractions.Contributions;
 using DigitalWorkstation.Core.Abstractions.Plugins;
 using DigitalWorkstation.Core.Abstractions.Network;
@@ -23,8 +26,10 @@ public sealed class MailPlugin : IModule
         registry.RegisterSettings(typeof(MailPlugin).Assembly);
         registry.RegisterToolViews(typeof(MailPlugin).Assembly);
         registry.RegisterShellContribution<IMainViewContribution, MailMainView>();
-        registry.Register<MailAccountView>();
-        registry.Register(typeof(MailReadingView), provider => new MailReadingView(provider.Resolve<MailService>()));
+        registry.Register<MailAccountViewModel>();
+        registry.Register(typeof(MailAccountView), provider => new MailAccountView(provider.Resolve<MailAccountViewModel>()));
+        registry.Register<MailReadingViewModel>();
+        registry.Register(typeof(MailReadingView), provider => new MailReadingView(provider.Resolve<MailReadingViewModel>()));
     }
     public void OnInitialized(IContainerProvider provider)
     {

@@ -1,3 +1,4 @@
+using DigitalWorkstation.MailReader.Reading;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -7,11 +8,17 @@ namespace DigitalWorkstation.MailReader.Prototype;
 public partial class ReplyReadingPrototype : UserControl
 {
     private readonly List<(StackPanel Body, ContentControl Slot)> _parts = [];
+    private readonly ReplyReadingViewModel reader = new();
+
     public ReplyReadingPrototype()
     {
         InitializeComponent();
-        Mode.SelectionChanged += (_, _) => SwitchMode();
-        Index.SelectionChanged += (_, _) => SelectPart();
+        DataContext = reader;
+        reader.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(reader.Mode)) SwitchMode();
+            if (e.PropertyName == nameof(reader.SelectedIndex)) SelectPart();
+        };
     }
 
     internal void SetSections(List<ReplySections.Section> sections, Action<StackPanel, IEnumerable<MailBlock>> render)
@@ -43,24 +50,21 @@ public partial class ReplyReadingPrototype : UserControl
             _parts.Add((body, slot));
             target.Children.Add(slot);
         }
-        Index.ItemsSource = sections.Select((s, i) => $"{i+1:00}   {s.Title}").ToArray();
-        Index.SelectedIndex = 0;
+        reader.SetSections(sections);
     }
 
     private void SwitchMode()
     {
-        bool indexed = Mode.SelectedIndex == 1;
+        bool indexed = reader.IsIndexed;
         SelectedPart.Content = null;
         foreach (var (body, slot) in _parts) slot.Content = indexed ? null : body;
-        Parts.IsVisible = !indexed;
-        Navigator.IsVisible = indexed;
         SelectPart();
     }
 
     private void SelectPart()
     {
-        var i = Index.SelectedIndex;
-        if (Mode.SelectedIndex == 1 && i >= 0 && i < _parts.Count)
+        var i = reader.SelectedIndex;
+        if (reader.IsIndexed && i >= 0 && i < _parts.Count)
             SelectedPart.Content = _parts[i].Body;
     }
 }

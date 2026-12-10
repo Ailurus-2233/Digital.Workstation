@@ -1,0 +1,60 @@
+<UserControl xmlns:prism="http://prismlibrary.com/" prism:ViewModelLocator.AutoWireViewModel="True"
+             xmlns:r="using:DigitalWorkstation.Clash.Resources"
+             xmlns:services="using:DigitalWorkstation.Clash.Services"
+             xmlns:vm="using:DigitalWorkstation.Clash.ViewModels" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:CompileBindings="True" x:DataType="vm:ClashViewModel" x:Class="DigitalWorkstation.Clash.Views.ClashView">
+  <UserControl.Styles>
+    <Style Selector="Button.cardAction"><Setter Property="Padding" Value="5"/><Setter Property="MinWidth" Value="26"/><Setter Property="MinHeight" Value="28"/></Style>
+    <Style Selector="Button.cardAction PathIcon"><Setter Property="Height" Value="14"/><Setter Property="Width" Value="14"/></Style>
+  </UserControl.Styles>
+  <Grid Margin="8" RowDefinitions="Auto,3,Auto,*">
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4" Margin="0,0,0,6">
+      <ToggleButton Name="Power" IsChecked="{Binding Listening, Mode=OneWay}" ToolTip.Tip="{Binding PowerHint}" Command="{Binding ToggleCommand}" AutomationProperties.Name="{x:Static r:ClashResources.Power}">
+        <PathIcon Width="16" Height="16" Data="M11 2h2v10h-2z M7 4l1 1.8a7 7 0 1 0 8 0L17 4a9 9 0 1 1-10 0z"/>
+      </ToggleButton>
+      <Button Grid.Column="2" Command="{Binding OpenNodesCommand}" ToolTip.Tip="{x:Static r:ClashResources.NodeList}" AutomationProperties.Name="{x:Static r:ClashResources.NodeList}">
+        <PathIcon Width="16" Height="16" Data="M3 4h3v3H3z M9 4h12v3H9z M3 10.5h3v3H3z M9 10.5h12v3H9z M3 17h3v3H3z M9 17h12v3H9z"/>
+      </Button>
+      <Button Grid.Column="3" Name="AddButton" IsEnabled="{Binding IsIdle}" Click="FocusEditor" Command="{Binding EditCommand}" ToolTip.Tip="{x:Static r:ClashResources.Add}" AutomationProperties.Name="{x:Static r:ClashResources.Add}">
+        <PathIcon Width="16" Height="16" Data="M10 2h4v8h8v4h-8v8h-4v-8H2v-4h8z"/>
+      </Button>
+      <Button Grid.Column="4" Name="RefreshButton" Command="{Binding RefreshAllCommand}" ToolTip.Tip="{x:Static r:ClashResources.RefreshAll}" AutomationProperties.Name="{x:Static r:ClashResources.RefreshAll}">
+        <PathIcon Width="16" Height="16" Data="M17.65 6.35A8 8 0 1 0 20 14h-2.1a6 6 0 1 1-1.67-6.23L13 11h8V3z"/>
+      </Button>
+    </Grid>
+    <Border Grid.Row="1" Name="SubscriptionDivider" IsVisible="{Binding !Updating}" Height="1" VerticalAlignment="Center" Background="{DynamicResource SemiColorBorder}"/>
+    <ProgressBar Grid.Row="1" Name="SubscriptionProgress" Height="3" IsVisible="{Binding Updating}" IsIndeterminate="{Binding Updating}"/>
+    <StackPanel Grid.Row="2" Name="Editor" IsVisible="{Binding IsEditing}" IsEnabled="{Binding IsIdle}" Spacing="5" Margin="0,6">
+      <TextBlock Name="EditorTitle" Text="{Binding EditorTitle}" FontWeight="SemiBold"/>
+      <TextBox AutomationProperties.Name="{x:Static r:ClashResources.SubscriptionName}" Name="SourceName" Text="{Binding SourceName, Mode=TwoWay}" Watermark="{x:Static r:ClashResources.SubscriptionName}"/>
+      <TextBox AutomationProperties.Name="{x:Static r:ClashResources.SubscriptionUrl}" Name="SourceUrl" Text="{Binding SourceUrl, Mode=TwoWay}" Watermark="{x:Static r:ClashResources.SubscriptionUrl}" PasswordChar="●"/>
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="{x:Static r:ClashResources.Save}" Command="{Binding SaveCommand}"/>
+        <Button Content="{x:Static r:ClashResources.Cancel}" Command="{Binding CancelCommand}"/>
+      </StackPanel>
+    </StackPanel>
+    <ScrollViewer Grid.Row="3">
+      <ItemsControl Name="Cards" ItemsSource="{Binding Sources}" IsEnabled="{Binding IsIdle}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="services:Subscription">
+            <Border Padding="10" Margin="0,4" BorderThickness="1" CornerRadius="6" BorderBrush="{DynamicResource SemiColorBorder}">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                  <Button Command="{Binding $parent[ItemsControl].((vm:ClashViewModel)DataContext).RefreshSourceCommand}" CommandParameter="{Binding}" Classes="cardAction" ToolTip.Tip="{x:Static r:ClashResources.Refresh}" AutomationProperties.Name="{x:Static r:ClashResources.Refresh}">
+                    <PathIcon Data="M17.65 6.35A8 8 0 1 0 20 14h-2.1a6 6 0 1 1-1.67-6.23L13 11h8V3z"/>
+                  </Button>
+                  <Button Command="{Binding $parent[ItemsControl].((vm:ClashViewModel)DataContext).EditCommand}" CommandParameter="{Binding}" Click="FocusEditor" Classes="cardAction" ToolTip.Tip="{x:Static r:ClashResources.Edit}" AutomationProperties.Name="{x:Static r:ClashResources.Edit}">
+                    <PathIcon Data="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z M20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/>
+                  </Button>
+                  <Button Command="{Binding $parent[ItemsControl].((vm:ClashViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" Classes="cardAction" ToolTip.Tip="{x:Static r:ClashResources.Remove}" AutomationProperties.Name="{x:Static r:ClashResources.Remove}">
+                    <PathIcon Data="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6z M19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/>
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>
