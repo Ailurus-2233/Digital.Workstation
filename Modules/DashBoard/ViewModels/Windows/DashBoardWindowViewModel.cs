@@ -23,11 +23,17 @@ public partial class DashBoardWindowViewModel : ObservableObject
     [ObservableProperty]
     private string _phaseText = DashBoardResources.SplashStartingText;
 
-    /// <summary>
-    ///     当前加载模块名与 i/N 进度；非加载模块阶段为空
-    /// </summary>
     [ObservableProperty]
     private string _moduleText = string.Empty;
+
+    [ObservableProperty]
+    private string _counterText = string.Empty;
+
+    [ObservableProperty]
+    private bool _isIndeterminate = true;
+
+    [ObservableProperty]
+    private double _processedPercent;
 
     [ObservableProperty]
     private bool _isFailed;
@@ -45,22 +51,30 @@ public partial class DashBoardWindowViewModel : ObservableObject
             StartupPhase.Ready => DashBoardResources.SplashPhaseReady,
             _ => PhaseText
         };
-        ModuleText = progress.Phase == StartupPhase.LoadingModules
-            ? FormatModuleText(progress.ModuleName, progress.ModuleIndex, progress.ModuleCount)
-            : string.Empty;
+        UpdateProgress(progress);
     }
 
     private void OnModuleFailed(ModuleLoadFailure failure)
     {
         IsFailed = true;
         PhaseText = DashBoardResources.SplashPhaseFailed;
-        ModuleText = FormatModuleText(failure.ModuleName, failure.ModuleIndex, failure.ModuleCount);
+        UpdateProgress(new StartupProgress(StartupPhase.LoadingModules, failure.ModuleName, failure.ModuleIndex, failure.ModuleCount));
         ErrorMessage = failure.ErrorMessage;
     }
 
-    private static string FormatModuleText(string? moduleName, int index, int count)
+    private void UpdateProgress(StartupProgress progress)
     {
-        return $"{moduleName}（{index}/{count}）";
+        ModuleText = progress.ModuleName ?? string.Empty;
+        CounterText = progress.ModuleCount > 0 ? $"{progress.ModuleIndex} / {progress.ModuleCount}" : string.Empty;
+        IsIndeterminate = progress.Phase == StartupPhase.CoreServices;
+        // 加载事件在模块开始时发布，进度条只计入此前已处理的项。
+        ProcessedPercent = progress.Phase switch
+        {
+            StartupPhase.Ready => 100,
+            StartupPhase.LoadingModules when progress.ModuleCount > 0 =>
+                100.0 * (progress.ModuleIndex - 1) / progress.ModuleCount,
+            _ => 0
+        };
     }
 
     /// <summary>

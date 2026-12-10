@@ -11,6 +11,7 @@ using DigitalWorkstation.Core.Abstractions.WindowManager;
 using DigitalWorkstation.Core.Common;
 using DigitalWorkstation.Core.Framework.Contributions;
 using DigitalWorkstation.Core.Framework.Layout;
+using DigitalWorkstation.Core.Framework.Windows;
 using DigitalWorkstation.Core.Services.Plugins;
 using DigitalWorkstation.Core.Framework.Settings;
 using DigitalWorkstation.Core.Common.Events;
@@ -74,7 +75,8 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
 
             // 阶段 1：初始化核心服务——登记主窗口、显示启动台、校验模块目录
             _windowManager!.HandleMainWindow();
-            Container.Resolve<IWindowManager>().ShowWindow(CreateSplashWindow());
+            var splash = CreateSplashWindow();
+            Container.Resolve<IWindowManager>().ShowWindow(splash);
             progressEvent.Publish(new StartupProgress(StartupPhase.CoreServices, null, 0, 0));
             var moduleCatalog = Container.Resolve<IModuleCatalog>();
             moduleCatalog.Initialize();
@@ -200,7 +202,9 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
             contributions.PrepareUnowned();
             PrepareShell();
             progressEvent.Publish(new StartupProgress(StartupPhase.Ready, null, total, total));
-            ShowMainWindow();
+            if (splash is IStartupWindowTransition transition)
+                await transition.FinishAsync();
+            if (!_isShuttingDown) ShowMainWindow();
         }
         catch (Exception ex)
         {

@@ -82,4 +82,7 @@
     <value>模块加载失败</value>
     <comment>启动台"模块加载失败"阶段名</comment>
   </data>
+  <data name="SplashSkipModule" xml:space="preserve">
+    <value>跳过此模块</value>
+  </data>
 </root>

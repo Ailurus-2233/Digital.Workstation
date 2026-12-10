@@ -36,4 +36,6 @@ public static class DashBoardResources
     ///     启动台"模块加载失败"阶段名
     /// </summary>
     public static string SplashPhaseFailed => ResourceText.Get(typeof(DashBoardResources), nameof(SplashPhaseFailed));
+
+    public static string SplashSkipModule => ResourceText.Get(typeof(DashBoardResources), nameof(SplashSkipModule));
 }

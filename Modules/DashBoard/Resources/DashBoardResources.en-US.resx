@@ -82,4 +82,7 @@
     <value>Module failed to load</value>
     <comment>Splash phase name: module failed to load</comment>
   </data>
+  <data name="SplashSkipModule" xml:space="preserve">
+    <value>Skip this module</value>
+  </data>
 </root>
