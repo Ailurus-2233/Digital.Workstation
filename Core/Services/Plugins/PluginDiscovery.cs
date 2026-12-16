@@ -1,3 +1,4 @@
+using DigitalWorkstation.Core.Services.Lifecycle;
 using System.Globalization;
 using System.Resources;
 using System.Reflection;
@@ -10,14 +11,10 @@ namespace DigitalWorkstation.Core.Services.Plugins;
 /// <summary>读取 PE 元数据后筛选入口，禁用插件不加载程序集或执行代码。</summary>
 internal static class PluginDiscovery
 {
-    public static IReadOnlyList<PluginDescriptor> Discover(IReadOnlyCollection<Assembly> sharedModules,
-        PluginStartupService startup)
+    public static IReadOnlyList<PluginDescriptor> Discover(PluginStartupService startup, IReadOnlySet<string> reserved, Version contract)
     {
         var result = new List<PluginDescriptor>();
         var candidates = new List<Candidate>();
-#if DEBUG
-        ScanDirectory(AppContext.BaseDirectory, false, candidates, result);
-#else
         var root = Path.Combine(AppContext.BaseDirectory, "plugins");
         if (!Directory.Exists(root)) return result;
         try
@@ -26,27 +23,32 @@ internal static class PluginDiscovery
                 ScanDirectory(directory, true, candidates, result);
         }
         catch (Exception ex) { result.Add(Failure(root, ex)); }
-#endif
-        foreach (var candidate in candidates) startup.MigrateIdentity(candidate.Name, candidate.Key);
-        var enabled = candidates.Where(c => startup.IsEnabledAtStartup(c.Key)).ToArray();
-        var duplicateKeys = enabled.GroupBy(c => c.Key, StringComparer.Ordinal)
-            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
-        var duplicateAssemblies = enabled.GroupBy(c => c.AssemblyName, StringComparer.OrdinalIgnoreCase)
+        var duplicateKeys = candidates.GroupBy(c => c.Key, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var duplicateAssemblies = candidates.GroupBy(c => c.AssemblyName, StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var candidate in candidates)
         {
             var descriptor = new PluginDescriptor(candidate.Name, candidate.Path, null, null)
                 { Key = candidate.Key, DisplayName = candidate.DisplayName };
-            if (!startup.IsEnabledAtStartup(candidate.Key)) { result.Add(descriptor); continue; }
-            if (duplicateKeys.Contains(candidate.Key) || duplicateAssemblies.Contains(candidate.AssemblyName))
+
+            if (reserved.Contains(candidate.Key) || duplicateKeys.Contains(candidate.Key) || duplicateAssemblies.Contains(candidate.AssemblyName))
             {
-                result.Add(descriptor with { Error = new InvalidOperationException(
+                result.Add(descriptor with { State = ExtensionLoadState.Conflict, Error = new InvalidOperationException(
                     $"Duplicate plugin key or assembly identity: {candidate.Key} ({candidate.AssemblyName}).") });
                 continue;
             }
             try
             {
-                var context = new PluginLoadContext(candidate.Path, sharedModules);
+                startup.MigrateIdentity(candidate.Name, candidate.Key);
+                if (!ExtensionMetadata.Read(candidate.Path).Supports(contract))
+                {
+                    result.Add(descriptor with { State = ExtensionLoadState.Incompatible,
+                        Error = new InvalidDataException($"Incompatible plugin {candidate.Key}. Host contract {contract}.") });
+                    continue;
+                }
+                if (!startup.IsEnabledAtStartup(candidate.Key)) { result.Add(descriptor); continue; }
+                var context = new PluginLoadContext(candidate.Path);
                 var assembly = context.LoadFromAssemblyPath(candidate.Path);
                 var type = assembly.GetType(candidate.Name, throwOnError: true)!;
                 if (!type.IsClass || !type.IsVisible || type.IsAbstract || type.ContainsGenericParameters ||
@@ -97,6 +99,8 @@ internal static class PluginDiscovery
     private static PluginDescriptor Failure(string path, Exception error) =>
         new(Path.GetFileNameWithoutExtension(Path.TrimEndingDirectorySeparator(path)), path, null, error);
 
+    internal static IEnumerable<string> ReadIds(string path) => ReadEntries(path).Select(e => e.Key);
+
     internal static bool IsPluginAssembly(string path) => ReadEntries(path).Count == 1;
 
     private static IReadOnlyList<Candidate> ReadEntries(string path)
@@ -128,27 +132,24 @@ internal static class PluginDiscovery
                 var blob = reader.GetBlobReader(attribute.Value);
                 if (blob.ReadUInt16() != 1) throw new InvalidOperationException("Invalid plugin attribute.");
                 var displayName = entryName;
-                var key = entryName;
-                if (parameterCount == 3)
-                {
-                    key = blob.ReadSerializedString()!;
-                    var owner = blob.ReadSerializedString();
-                    var nameKey = blob.ReadSerializedString();
-                    if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(owner) ||
-                        string.IsNullOrWhiteSpace(nameKey))
-                        throw new InvalidOperationException("Plugin key and name resource must not be empty.");
-                    var parts = owner.Split(',', 2);
-                    var resourceTypeName = parts[0].Trim();
-                    // 同程序集 typeof 参数由编译器序列化为未限定类型名。
-                    var assemblyMatches = parts.Length == 1 ||
-                        new AssemblyName(parts[1].Trim()).Name ==
-                        reader.GetString(reader.GetAssemblyDefinition().Name);
-                    var typeExists = reader.TypeDefinitions.Any(typeHandle =>
-                        GetTypeName(reader, typeHandle) == resourceTypeName);
-                    if (!assemblyMatches || !typeExists)
-                        throw new InvalidOperationException("Plugin name resources must belong to the plugin assembly.");
-                    displayName = ReadDisplayName(path, resourceTypeName, nameKey);
-                }
+                if (parameterCount != 3) throw new InvalidDataException("Explicit plugin Id required.");
+                var key = blob.ReadSerializedString()!;
+                var owner = blob.ReadSerializedString();
+                var nameKey = blob.ReadSerializedString();
+                if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(owner) ||
+                    string.IsNullOrWhiteSpace(nameKey))
+                    throw new InvalidOperationException("Plugin key and name resource must not be empty.");
+                var parts = owner.Split(',', 2);
+                var resourceTypeName = parts[0].Trim();
+                // 同程序集 typeof 参数由编译器序列化为未限定类型名。
+                var assemblyMatches = parts.Length == 1 ||
+                    new AssemblyName(parts[1].Trim()).Name ==
+                    reader.GetString(reader.GetAssemblyDefinition().Name);
+                var typeExists = reader.TypeDefinitions.Any(typeHandle =>
+                    GetTypeName(reader, typeHandle) == resourceTypeName);
+                if (!assemblyMatches || !typeExists)
+                    throw new InvalidOperationException("Plugin name resources must belong to the plugin assembly.");
+                displayName = ReadDisplayName(path, resourceTypeName, nameKey);
                 entries.Add(new Candidate(path, entryName,
                     reader.GetString(reader.GetAssemblyDefinition().Name), displayName, key));
                 break;

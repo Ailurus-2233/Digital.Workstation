@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <WorkstationVersion>1.0.0</WorkstationVersion>
+    <WorkstationContractVersion>1.0</WorkstationContractVersion>
+    <Version Condition="'$(_InPlugins)' != 'true'">$(WorkstationVersion)</Version>
+  </PropertyGroup>
+</Project>

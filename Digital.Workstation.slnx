@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Host/Host.csproj" />
   <Folder Name="/Core/">
     <Project Path="Core/Abstractions/Abstractions.csproj" />
     <Project Path="Core/Common/Common.csproj" />
@@ -12,7 +13,6 @@
     <Project Path="Layouts/Workstation/Workstation.csproj" />
   </Folder>
   <Folder Name="/Modules/">
-    <Project Path="Modules/DashBoard/DashBoard.csproj" />
     <Project Path="Modules/NotifyPanel/NotifyPanel.csproj" />
     <Project Path="Modules/Settings/Settings.csproj" />
   </Folder>

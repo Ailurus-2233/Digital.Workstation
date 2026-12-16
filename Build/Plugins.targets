@@ -1,8 +1,7 @@
 <Project>
     <!-- 与 Framework 共用清单：第三方程序集及其 native 包使用宿主实际携带的精确名称，仅 Core 契约允许前缀匹配。 -->
-    <Target Name="ReadPluginSharedAssemblies"
-            Condition="'$(Configuration)' == 'Release'">
-        <ReadLinesFromFile File="$(SolutionDir)Build\PluginSharedAssemblies.txt">
+    <Target Name="ReadPluginSharedAssemblies">
+        <ReadLinesFromFile File="$(MSBuildThisFileDirectory)PluginSharedAssemblies.txt">
             <Output TaskParameter="Lines" ItemName="_PluginSharedAssembly" />
         </ReadLinesFromFile>
         <ItemGroup>
@@ -17,8 +16,7 @@
 
     <Target Name="ExcludePluginSharedDependencies"
             AfterTargets="ResolveReferences"
-            DependsOnTargets="ReadPluginSharedAssemblies"
-            Condition="'$(Configuration)' == 'Release'">
+            DependsOnTargets="ReadPluginSharedAssemblies">
         <ItemGroup>
             <!-- 清单中的精确 native package ID 覆盖共享 UI 的 native 资产；文件名覆盖共享托管程序集。 -->
             <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)"

@@ -1,3 +1,4 @@
+using DigitalWorkstation.Core.Abstractions.Services;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -5,7 +6,7 @@ using DigitalWorkstation.Core.Common.Events;
 
 namespace DigitalWorkstation.MailReader.Inbox;
 
-public sealed partial class MailListViewModel(MailService inbox, IEventAggregator events) : ObservableObject
+public sealed partial class MailListViewModel(MailService inbox, IWorkspaceNavigation navigation) : ObservableObject
 {
     public MailService Inbox { get; } = inbox;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(SelectedThread))]
@@ -39,7 +40,7 @@ public sealed partial class MailListViewModel(MailService inbox, IEventAggregato
         }
         var message = node.Message;
         Inbox.SelectedMessage = message;
-        events.GetEvent<OpenMainDocumentEvent>().Publish(new MainDocument(
+        _ = navigation.OpenDocumentAsync(new DocumentRequest(
             MailMainView.ViewId, message.Id, message.Subject, message));
     }
 }

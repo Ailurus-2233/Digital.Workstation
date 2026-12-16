@@ -9,16 +9,15 @@ public sealed class NotifyPanelModule : IModule
     public void RegisterTypes(IContainerRegistry registry)
     {
         registry.Register<NotifyPanelView>();
-        registry.RegisterShellContribution<NotificationBubble, NotificationBubble>();
+        registry.RegisterShellContribution<Avalonia.Controls.Control, NotificationBubble>();
         registry.RegisterSingleton<NotifyPanelViewModel>();
         registry.RegisterShellContribution<ToolViewContribution>(provider => new ToolViewContribution
         {
             Id = "notify-panel.notifications",
+            IsNotificationCenter = true,
             Title = NotifyResources.Title,
             IconPath = Icons.Bell,
             Badge = provider.Resolve<NotifyPanelViewModel>(),
-            Placement = ToolViewPlacement.AuxiliaryPanel,
-            AllowMove = true,
             Order = 10,
             ViewType = typeof(NotifyPanelView)
         });

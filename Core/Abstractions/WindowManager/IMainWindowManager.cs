@@ -8,7 +8,7 @@ public interface IMainWindowManager
     /// <summary>
     /// 处理主窗口的显示与隐藏
     /// </summary>
-    void HandleMainWindow();
+    void AttachMainWindow(Avalonia.Controls.Window window);
 
     /// <summary>
     /// 隐藏主窗口

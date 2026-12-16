@@ -11,14 +11,14 @@ namespace DigitalWorkstation.Core.Framework.Menus;
 ///     模块贡献的组排在其前
 /// </summary>
 [MenuGroup("shell.file", typeof(SharedResources), nameof(SharedResources.MenuFileTitle), Group = "Application", GroupOrder = 1000, Order = 100)]
-public class FileMenus
+public class FileMenus(DigitalWorkstation.Core.Abstractions.Services.IApplicationLifetimeService lifetime)
 {
     /// <summary>
     ///     关闭整个应用
     /// </summary>
     [MenuItem(typeof(SharedResources), nameof(SharedResources.MenuExitTitle), Order = 100, Icon = Icons.MenuExit)]
-    public void Exit()
+    public async Task Exit()
     {
-        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+        await lifetime.RequestExitAsync();
     }
 }

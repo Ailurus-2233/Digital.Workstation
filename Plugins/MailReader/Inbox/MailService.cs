@@ -19,13 +19,14 @@ namespace DigitalWorkstation.MailReader.Inbox;
 
 /// <summary>Owns one account and one in-flight refresh. Network/MIME work runs off the UI thread;
 /// only a complete snapshot for the current generation can replace the visible inbox.</summary>
-public sealed partial class MailService : ObservableObject, IModuleService
+public sealed partial class MailService : ObservableObject, IExtensionService
 {
     private readonly ISettingsService _settings;
     private readonly INetworkService? _network;
     private readonly INotifyService? _notifications;
     private readonly ICredentialStore _credentials;
     private readonly IEventAggregator _events;
+    private readonly IWorkspaceNavigation? _navigation;
     private readonly Func<ImapClient> _createClient;
     private readonly Func<Pop3Client> _createPop3Client;
     private readonly IMailCache? _cache;
@@ -46,9 +47,9 @@ public sealed partial class MailService : ObservableObject, IModuleService
     private MailAccount _account;
 
     public MailService(ISettingsService settings, ICredentialStore credentials, IEventAggregator events, INetworkService network,
-        INotifyService notifications)
+        INotifyService notifications, IWorkspaceNavigation navigation)
         : this(settings, credentials, events, () => new ImapClient { Timeout = 30000 },
-            cache: new MailCache(MailCache.DefaultDirectory), automatic: true, network: network, notifications: notifications) { }
+            cache: new MailCache(MailCache.DefaultDirectory), automatic: true, network: network, notifications: notifications) { _navigation = navigation; }
 
     internal MailService(ISettingsService settings, ICredentialStore credentials, IEventAggregator events)
         : this(settings, credentials, events, () => new ImapClient { Timeout = 30000 },
@@ -92,6 +93,19 @@ public sealed partial class MailService : ObservableObject, IModuleService
     public bool ShowInboxWarning => HasMessages && InboxFeedback.Length > 0;
     public bool HasSelectedMessage => SelectedMessage is not null;
     public string AccountDisplay => $"{_account.Protocol} · {_account.Username} · {_account.Server}";
+
+    Task IExtensionService.StartAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Start();
+        return Task.CompletedTask;
+    }
+
+    Task IExtensionService.StopAsync(CancellationToken cancellationToken)
+    {
+        Stop();
+        return Task.CompletedTask;
+    }
 
     public void Start()
     {
@@ -144,7 +158,7 @@ public sealed partial class MailService : ObservableObject, IModuleService
             MailboxOnline = false;
             Password = ""; Messages = []; SelectedMessage = null; CacheStatus = "";
             InboxFeedback = "";
-            _events.GetEvent<CloseMainDocumentsEvent>().Publish(MailMainView.ViewId);
+            _ = _navigation?.CloseDocumentsAsync(MailMainView.ViewId);
         }
         if (Dispatcher.UIThread.CheckAccess()) End(); else Dispatcher.UIThread.Post(End);
     }
@@ -167,7 +181,7 @@ public sealed partial class MailService : ObservableObject, IModuleService
     private void ResetAccount(MailAccount account)
     {
         if (account.Key != _account.Key)
-            _events.GetEvent<CloseMainDocumentsEvent>().Publish(MailMainView.ViewId);
+            _ = _navigation?.CloseDocumentsAsync(MailMainView.ViewId);
         _account = account;
         _resetting = true;
         Password = "";

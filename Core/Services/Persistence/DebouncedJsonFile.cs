@@ -6,7 +6,7 @@ namespace DigitalWorkstation.Core.Services.Persistence;
 /// <summary>
 ///     单文件的防抖写入、强制保存与删除共享同一把锁；调用方交入独立快照，回调不访问调用方状态。
 /// </summary>
-internal sealed class DebouncedJsonFile<T>(string path, JsonSerializerOptions options) : IConfigurationFile
+public sealed class DebouncedJsonFile<T>(string path, JsonSerializerOptions options) : IConfigurationFile
     where T : class
 {
     private const int DebounceMilliseconds = 500;

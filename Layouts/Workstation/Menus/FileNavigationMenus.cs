@@ -20,10 +20,4 @@ public class FileNavigationMenus(IEventAggregator eventAggregator)
         eventAggregator.GetEvent<ReturnHomeEvent>().Publish();
     }
 
-    [MenuItem(typeof(WorkstationResources), nameof(WorkstationResources.MenuPreferencesTitle), Order = 200, Icon = Icons.Settings)]
-    [Command(typeof(WorkstationResources), nameof(WorkstationResources.MenuPreferencesTitle), Order = 600, Icon = Icons.Settings, Gesture = "Ctrl+OemComma")]
-    public void OpenPreferences()
-    {
-        eventAggregator.GetEvent<OpenMainViewEvent>().Publish(WellKnownViews.Settings);
-    }
 }

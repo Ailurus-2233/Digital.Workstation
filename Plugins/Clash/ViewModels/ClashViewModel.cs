@@ -1,3 +1,4 @@
+using DigitalWorkstation.Core.Abstractions.Services;
 using DigitalWorkstation.Clash.Resources;
 using DigitalWorkstation.Clash.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,7 +7,7 @@ using DigitalWorkstation.Core.Common.Events;
 
 namespace DigitalWorkstation.Clash.ViewModels;
 
-public sealed partial class ClashViewModel(ClashService service, IEventAggregator events) : ClashPanelViewModel(service)
+public sealed partial class ClashViewModel(ClashService service, IWorkspaceNavigation navigation) : ClashPanelViewModel(service)
 {
     private Subscription? editing;
     [ObservableProperty] private bool isEditing;
@@ -36,7 +37,7 @@ public sealed partial class ClashViewModel(ClashService service, IEventAggregato
     private Task ToggleAsync() => Service.Run(Service.Toggle);
 
     [RelayCommand]
-    private void OpenNodes() => events.GetEvent<OpenMainViewEvent>().Publish(ClashMainView.ViewId);
+    private void OpenNodes() => _ = navigation.OpenAsync(ClashMainView.ViewId);
 
     [RelayCommand]
     private void Edit(Subscription? source)

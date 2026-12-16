@@ -1,3 +1,4 @@
+using DigitalWorkstation.Core.Abstractions.Contributions;
 namespace DigitalWorkstation.Core.Services.Contributions;
 
 /// <summary>
@@ -10,11 +11,41 @@ public sealed class ShellContributionCatalog(IContainerProvider provider)
     internal void Prepare(ContributionBatch batch)
     {
         batch.CloseRegistration();
+        var views = new List<object>();
         foreach (var registration in Registrations().Where(item => item.Batch == batch))
         {
-            registration.Resolve(provider);
+            views.Add(registration.Resolve(provider));
         }
+        var previous = Registrations()
+            .Where(item => item.Batch != batch && (item.Batch == null || item.Batch.IsVisible))
+            .Where(item => item.ContributionType == typeof(ToolViewContribution) ||
+                           item.ContributionType == typeof(IMainViewContribution))
+            .Select(item => item.Resolve(provider))
+            .Select(view => view is ToolViewContribution tool ? tool.Id : ((IMainViewContribution)view).Id);
+        ValidateViews(views, previous);
         batch.Commit();
+    }
+
+    internal static void ValidateViews(IEnumerable<object> views, IEnumerable<string> existing)
+    {
+        var used = existing.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var tools = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var defaults = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var tool in views.OfType<ToolViewContribution>())
+        {
+            if (string.IsNullOrWhiteSpace(tool.Id) || !used.Add(tool.Id))
+                throw new InvalidDataException($"Invalid or duplicate feature: {tool.Id}");
+            tools.Add(tool.Id);
+        }
+        foreach (var view in views.OfType<IMainViewContribution>())
+        {
+            if (string.IsNullOrWhiteSpace(view.Id) || !used.Add(view.Id))
+                throw new InvalidDataException($"Invalid or duplicate view: {view.Id}");
+            if (view.FeatureId is { } owner && !tools.Contains(owner))
+                throw new InvalidDataException($"Unknown feature: {owner}");
+            if (view.IsDefaultDetail && (view.FeatureId == null || !defaults.Add(view.FeatureId)))
+                throw new InvalidDataException($"Invalid default detail: {view.Id}");
+        }
     }
 
     internal void PrepareUnowned()

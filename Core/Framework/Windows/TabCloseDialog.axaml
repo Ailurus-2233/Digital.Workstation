@@ -1,0 +1,12 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:r="using:DigitalWorkstation.Core.Framework.Resources" x:Class="DigitalWorkstation.Core.Framework.Windows.TabCloseDialog"
+        Width="400" SizeToContent="Height" CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20" Spacing="20">
+        <TextBlock Name="Message" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="Primary" Content="{x:Static r:FrameworkResources.SaveChanges}" Click="Save" />
+            <Button Content="{x:Static r:FrameworkResources.DiscardChanges}" Click="Discard" />
+            <Button Content="{x:Static r:FrameworkResources.CancelClose}" Click="Cancel" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

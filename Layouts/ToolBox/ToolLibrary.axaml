@@ -185,10 +185,10 @@
                         <ContentControl Name="ToolList" />
                     </Border>
                     <ContentControl Name="Detail" Grid.Column="1" />
-                    <StackPanel Name="MailHint" Grid.Column="1" VerticalAlignment="Center"
+                    <StackPanel Name="DetailHint" Grid.Column="1" VerticalAlignment="Center"
                                 HorizontalAlignment="Center" Spacing="12">
-                        <TextBlock Text="选择一封邮件，在这里阅读" FontSize="17" />
-                        <TextBlock Classes="muted" Text="首次使用可在设置中配置邮箱账户" />
+                        <TextBlock Text="选择一项查看详情" FontSize="17" />
+
                     </StackPanel>
                 </Grid>
             </Grid>

@@ -1,3 +1,7 @@
+using DigitalWorkstation.Core.Framework.Commands;
+using DigitalWorkstation.Core.Abstractions.Commands;
+using DigitalWorkstation.Core.Abstractions.Layout;
+using DigitalWorkstation.Core.Framework.Startup;
 using DigitalWorkstation.Core.Services.Lifecycle;
 using DigitalWorkstation.Core.Services;
 using DigitalWorkstation.Core.Services.Contributions;
@@ -6,13 +10,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using DigitalWorkstation.Core.Abstractions.Settings;
-using DigitalWorkstation.Core.Abstractions.Notifications;
 using DigitalWorkstation.Core.Abstractions.WindowManager;
 using DigitalWorkstation.Core.Common;
 using DigitalWorkstation.Core.Framework.Contributions;
 using DigitalWorkstation.Core.Framework.Layout;
 using DigitalWorkstation.Core.Framework.Windows;
-using DigitalWorkstation.Core.Services.Plugins;
 using DigitalWorkstation.Core.Framework.Settings;
 using DigitalWorkstation.Core.Common.Events;
 using DigitalWorkstation.Core.UIPackage;
@@ -21,11 +23,14 @@ using Prism.DryIoc;
 
 namespace DigitalWorkstation.Core.Framework;
 
-public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWindowLayout where TWindow : Window
+public abstract class FrameworkApplication : PrismApplication
 {
     private IEventAggregator? _eventAggregator;
     private IMainWindowManager? _windowManager;
     private bool _isShuttingDown;
+    private bool _splashVisible;
+    private ApplicationLifetimeService Lifetime => Container.Resolve<ApplicationLifetimeService>();
+    private CancellationTokenSource _startup => Lifetime.Startup;
 
     public override void Initialize()
     {
@@ -73,166 +78,102 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
             var eventAggregator = _eventAggregator!;
             var progressEvent = eventAggregator.GetEvent<StartupProgressEvent>();
 
-            // 阶段 1：初始化核心服务——登记主窗口、显示启动台、校验模块目录
-            _windowManager!.HandleMainWindow();
+            // 先让启动台完成一次渲染，再准备布局和内置模块。
+
+            Lifetime.Begin((IClassicDesktopStyleApplicationLifetime)ApplicationLifetime!);
             var splash = CreateSplashWindow();
-            Container.Resolve<IWindowManager>().ShowWindow(splash);
+            Lifetime.AttachSplash(splash);
+            _startup.Token.Register(() => _isShuttingDown = true);
+            // 启动台没有工作区 owner，不走要求主窗口已挂接的业务窗口管理器。
+            splash.Show();
+            _splashVisible = true;
             progressEvent.Publish(new StartupProgress(StartupPhase.CoreServices, null, 0, 0));
             var moduleCatalog = Container.Resolve<IModuleCatalog>();
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
+            if (_isShuttingDown || !await PrepareWorkspaceAsync(moduleCatalog)) return;
             moduleCatalog.Initialize();
 
-            // 内置模块仍由 Prism 排序；插件发现不执行入口构造或注册。
-            var moduleManager = Container.Resolve<IModuleManager>();
-            var modules = moduleCatalog.CompleteListWithDependencies(moduleCatalog.Modules).ToList();
-            var names = modules.Select(module => module.ModuleName).ToHashSet(StringComparer.Ordinal);
-            var sharedModules = modules.Select(module => Type.GetType(module.ModuleType, throwOnError: true)!.Assembly)
-                .Append(typeof(TWindow).Assembly).Distinct().ToArray();
-            var pluginStartup = Container.Resolve<PluginStartupService>();
-            var discoveredPlugins = await Task.Run(() => PluginDiscovery.Discover(sharedModules, pluginStartup));
-            var plugins = new List<(PluginDescriptor Descriptor, ModuleInfo? Info)>();
-            foreach (var discovered in discoveredPlugins)
-            {
-                pluginStartup.Record(discovered);
-                if (!pluginStartup.IsEnabledAtStartup(discovered.Key))
-                {
-                    Logger.Information($"Skipping disabled plugin {discovered.Name}");
-                    continue;
-                }
-                var plugin = discovered;
-                if (plugin.Error is null && !names.Add(plugin.Name))
-                    plugin = plugin with { Error = new InvalidOperationException($"Duplicate module or plugin name: {plugin.Name}.") };
-
-                ModuleInfo? info = null;
-                if (plugin.Error is null && plugin.ModuleType is not null)
-                {
-                    info = new ModuleInfo
-                    {
-                        ModuleName = plugin.Name,
-                        ModuleType = plugin.ModuleType.AssemblyQualifiedName!,
-                        InitializationMode = InitializationMode.OnDemand
-                    };
-                    moduleCatalog.AddModule(info);
-                }
-                plugins.Add((plugin, info));
-                pluginStartup.Record(plugin);
-            }
-
-            var contributions = Container.Resolve<ShellContributionCatalog>();
-            var moduleServices = Container.Resolve<ModuleServiceCatalog>();
-            var availableModules = new HashSet<string>(StringComparer.Ordinal);
-            var total = modules.Count + plugins.Count;
-            var current = 0;
-
-            // 两种入口共用进度、贡献批次和失败决策，始终先完成全部内置模块。
-            async Task<bool> PrepareItemAsync(string name, IEnumerable<string> dependencies, Func<Task> initialize,
-                Action<Exception>? onFailure = null, string? serviceOwnerKey = null)
-            {
-                if (_isShuttingDown) return false;
-                progressEvent.Publish(new StartupProgress(StartupPhase.LoadingModules, name, ++current, total));
-                using var batch = ShellContributionCatalog.BeginBatch(name);
-                try
-                {
-                    var unavailable = dependencies.FirstOrDefault(dependency => !availableModules.Contains(dependency));
-                    if (unavailable is not null)
-                        throw new InvalidOperationException($"Required module {unavailable} is unavailable.");
-                    await initialize();
-                    if (_isShuttingDown) return false;
-                    moduleServices.Start(batch, serviceOwnerKey ?? name, isPlugin: serviceOwnerKey is not null);
-                    contributions.Prepare(batch);
-                    availableModules.Add(name);
-                    return true;
-                }
-                catch (Exception ex)
-                {
-                    batch.Reject();
-                    moduleServices.Stop(batch);
-                    if (_isShuttingDown) return false;
-                    onFailure?.Invoke(ex);
-                    Logger.Error(ex, $"Failed to prepare module or plugin {name}");
-                    Container.Resolve<INotifyService>().Notify(NotifyLevel.Error, $"{name}: {ex.Message}");
-                    var failureAction = WaitForFailureActionAsync(eventAggregator);
-                    eventAggregator.GetEvent<ModuleLoadFailedEvent>().Publish(
-                        new ModuleLoadFailure(name, current, total, ex.Message));
-                    if (await failureAction) return true;
-                    (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
-                    return false;
-                }
-            }
-
-            foreach (var module in modules)
-            {
-                if (!await PrepareItemAsync(module.ModuleName, module.DependsOn, async () =>
-                    {
-                        await Task.Run(() => moduleManager.LoadModule(module.ModuleName));
-                        if (module.State != ModuleState.Initialized)
-                            throw new InvalidOperationException($"Module {module.ModuleName} did not finish initialization.");
-                    }, _ => module.State = ModuleState.NotStarted)) return;
-            }
-
-            foreach (var (plugin, info) in plugins)
-            {
-                if (!await PrepareItemAsync(plugin.Name, [], async () =>
-                    {
-                        if (plugin.Error is not null) throw plugin.Error;
-                        var type = plugin.ModuleType ?? throw new InvalidOperationException("Plugin entry type is missing.");
-                        Logger.Information($"Loading plugin {plugin.Key}", nameof(FrameworkApplication<TWindow>));
-                        if (info is not null) info.State = ModuleState.Initializing;
-                        await Task.Run(() =>
-                        {
-                            // 使用发现的 Type 保留插件上下文，避免 Prism 按程序集名重新查找。
-                            IoC.Registry.RegisterSingleton(type, type);
-                            var instance = (IModule)Container.Resolve(type);
-                            instance.RegisterTypes(IoC.Registry);
-                            instance.OnInitialized(Container);
-                        });
-                    }, ex => pluginStartup.Record(plugin with { Error = ex }), serviceOwnerKey: plugin.Key)) return;
-                if (info is not null)
-                    info.State = availableModules.Contains(plugin.Name) ? ModuleState.Initialized : ModuleState.NotStarted;
-                if (availableModules.Contains(plugin.Name)) pluginStartup.Record(plugin, loaded: true);
-            }
-
-            if (_isShuttingDown) return;
+            var coordinator = Container.Resolve<StartupCoordinator>();
+            if (!await coordinator.StartAsync(moduleCatalog, BuiltIns,
+                    WaitForFailureActionAsync, _startup.Token)) return;
 
             // 阶段 3：就绪——启动台关闭、工作区显示
-            contributions.PrepareUnowned();
-            PrepareShell();
+            var total = coordinator.Total;
+            Container.Resolve<ShellContributionCatalog>().PrepareUnowned();
+            var window = CurrentLayout.CreateMainWindow(Container);
+            _workspace = window;
+            Lifetime.Bind(window, () =>
+            {
+                try { (CurrentLayout as ILayoutBinder)?.Unbind(window); }
+                finally { Container.Resolve<WorkspaceNavigation>().Dispose(); }
+            });
+            _windowManager!.AttachMainWindow(window);
+            if (CurrentLayout is ILayoutBinder binder) binder.Bind(window, Container);
+            if (_isShuttingDown || Lifetime.State != DigitalWorkstation.Core.Abstractions.Services.ApplicationState.Starting) return;
+            if (Attribute.GetCustomAttribute(CurrentLayout.GetType(), typeof(LayoutAttribute)) is LayoutAttribute layout)
+                _ = new WorkspaceBounds(window, layout.Id, Container.Resolve<DigitalWorkstation.Core.Services.Persistence.ConfigurationPersistence>());
+            Lifetime.Ready();
             progressEvent.Publish(new StartupProgress(StartupPhase.Ready, null, total, total));
+            _splashVisible = false;
             if (splash is IStartupWindowTransition transition)
                 await transition.FinishAsync();
-            if (!_isShuttingDown) ShowMainWindow();
+            if (!_isShuttingDown && Lifetime.State == DigitalWorkstation.Core.Abstractions.Services.ApplicationState.Ready)
+            {
+                ShowMainWindow();
+                splash.Close();
+            }
         }
         catch (Exception ex)
         {
             Logger.Fatal(ex, "Startup sequence failed");
-            (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+            if (Lifetime.State == DigitalWorkstation.Core.Abstractions.Services.ApplicationState.Starting &&
+                _splashVisible && _eventAggregator != null)
+            {
+                var decision = WaitForFailureActionAsync(_eventAggregator);
+                _eventAggregator.GetEvent<ModuleLoadFailedEvent>().Publish(
+                    new ModuleLoadFailure("Host", 0, 0, ex.GetBaseException().Message, CanContinue: false));
+                try { await decision; }
+                catch (OperationCanceledException) when (_isShuttingDown) { return; }
+            }
+            await Lifetime.RequestExitAsync();
         }
     }
 
     /// <summary>
     ///     等待启动台发布"继续/退出"决策；返回 true 表示继续（跳过失败模块）
     /// </summary>
-    private static async Task<bool> WaitForFailureActionAsync(IEventAggregator eventAggregator)
+    private async Task<bool> WaitForFailureActionAsync(IEventAggregator eventAggregator)
     {
         var actionEvent = eventAggregator.GetEvent<StartupFailureActionEvent>();
         var completion = new TaskCompletionSource<StartupFailureAction>(TaskCreationOptions.RunContinuationsAsynchronously);
         var token = actionEvent.Subscribe(action => completion.TrySetResult(action));
-        var action = await completion.Task;
-        actionEvent.Unsubscribe(token);
-        return action == StartupFailureAction.Continue;
+        using var cancellation = _startup.Token.Register(() => completion.TrySetCanceled());
+        try { return await completion.Task == StartupFailureAction.Continue; }
+        finally { actionEvent.Unsubscribe(token); }
     }
 
-    /// <summary>
-    ///     全部可用贡献准备完毕后、发布 Ready 前，由宿主完成布局、菜单和手势接线。
-    /// </summary>
-    protected virtual void PrepareShell() { }
+    protected BuiltInCatalog BuiltIns => _builtIns ??= new BuiltInCatalog(GetType().Assembly);
+    private BuiltInCatalog? _builtIns;
+    private Window? _workspace;
+    protected abstract ILayout CurrentLayout { get; }
+    protected abstract Task<bool> PrepareWorkspaceAsync(IModuleCatalog catalog);
+
+    protected async Task<bool> ConfirmStartupFailureAsync(string name, string message)
+    {
+        var action = WaitForFailureActionAsync(_eventAggregator!);
+        _eventAggregator!.GetEvent<ModuleLoadFailedEvent>().Publish(new ModuleLoadFailure(name, 0, 1, message));
+        if (await action) return true;
+        await Lifetime.RequestExitAsync();
+        return false;
+    }
 
     private void ShowMainWindow()
     {
-        if (MainWindow is not Window window ||
+        if (_workspace is not Window window ||
             ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime lifetime) return;
         lifetime.MainWindow = window;
         _windowManager?.ShowMainWindow();
-        _windowManager?.CloseWindowsExceptMain();
+
     }
 
     /// <summary>
@@ -246,10 +187,21 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
         IoC.Initialize(containerRegistry, Container);
         
         BasicServices.Register(containerRegistry);
+        containerRegistry.RegisterSingleton<ExtensionLoadCatalog>();
+        containerRegistry.RegisterSingleton<StartupCoordinator>();
+        containerRegistry.RegisterSingleton<BuiltInModuleLoader>();
+        containerRegistry.RegisterSingleton<PluginLoader>();
+        containerRegistry.RegisterSingleton<ApplicationLifetimeService>();
+        containerRegistry.RegisterSingleton(typeof(DigitalWorkstation.Core.Abstractions.Services.IApplicationLifetimeService),
+            provider => provider.Resolve<ApplicationLifetimeService>());
+        containerRegistry.RegisterSingleton<ICommandDispatcher, CommandDispatcher>();
         containerRegistry.RegisterSingleton<ShellContributionCollector>();
+        containerRegistry.RegisterSingleton<WorkspaceNavigation>();
+        containerRegistry.RegisterSingleton(typeof(DigitalWorkstation.Core.Abstractions.Services.IWorkspaceNavigation),
+            provider => provider.Resolve<WorkspaceNavigation>());
 
         // 框架声明仍归 Framework，稳定设置 Id 与资源来源保持不变。
-        containerRegistry.RegisterSettings(typeof(FrameworkApplication<TWindow>).Assembly);
+        containerRegistry.RegisterSettings(typeof(FrameworkApplication).Assembly);
         var basicServices = Container.Resolve<BasicServices>();
         var moduleServices = Container.Resolve<ModuleServiceCatalog>();
         if (ApplicationLifetime is IControlledApplicationLifetime lifetime)
@@ -336,13 +288,8 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
         // 供子类重写以注册自定义服务
     }
 
-    /// <summary>
-    ///     创建 Shell, 使用泛型参数指定主窗口类型
-    /// </summary>
-    /// <returns></returns>
-    protected override AvaloniaObject CreateShell() => ((IMainWindowLayout)this).CreateMainWindow();
-
-    Window IMainWindowLayout.CreateMainWindow() => Container.Resolve<TWindow>();
+    // 工作区在扩展准备完毕后创建。
+    protected override AvaloniaObject CreateShell() => null!;
 
     /// <summary>
     ///     自动化 ViewModel 定位器，在使用容器初始化 view 时，会自动将 ViewModel 与 View 关联

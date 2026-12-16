@@ -7,6 +7,9 @@ namespace DigitalWorkstation.Core.Framework.Resources;
 /// </summary>
 public static class FrameworkResources
 {
+    public static string SaveChanges => ResourceText.Get(typeof(FrameworkResources), nameof(SaveChanges));
+    public static string DiscardChanges => ResourceText.Get(typeof(FrameworkResources), nameof(DiscardChanges));
+    public static string CancelClose => ResourceText.Get(typeof(FrameworkResources), nameof(CancelClose));
     public static string InterfaceFontName => ResourceText.Get(typeof(FrameworkResources), nameof(InterfaceFontName));
     public static string SystemDefaultFont => ResourceText.Get(typeof(FrameworkResources), nameof(SystemDefaultFont));
 

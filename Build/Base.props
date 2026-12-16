@@ -58,19 +58,19 @@
         <RootNamespace Condition="'$(RootNamespace)' == ''">DigitalWorkstation.UnitTest.$(MSBuildProjectName.Replace(" ", ""))</RootNamespace>
     </PropertyGroup>
 
-    <PropertyGroup Condition="'$(Configuration)'=='Release' and '$(OutputPath)' == '' and '$(_InCore)' == 'true'">
+    <PropertyGroup Condition="'$(OutputPath)' == '' and '$(_InCore)' == 'true'">
         <OutputPath>$(BaseOutputPath)core\</OutputPath>
     </PropertyGroup>
 
-    <PropertyGroup Condition="'$(Configuration)'=='Release' and '$(OutputPath)' == '' and '$(_InLayouts)' == 'true'">
+    <PropertyGroup Condition="'$(OutputPath)' == '' and '$(_InLayouts)' == 'true'">
         <OutputPath>$(BaseOutputPath)layouts\</OutputPath>
     </PropertyGroup>
 
-    <PropertyGroup Condition="'$(Configuration)'=='Release' and '$(OutputPath)' == '' and '$(_InModules)' == 'true'">
+    <PropertyGroup Condition="'$(OutputPath)' == '' and '$(_InModules)' == 'true'">
         <OutputPath>$(BaseOutputPath)modules\</OutputPath>
     </PropertyGroup>
 
-    <PropertyGroup Condition="'$(Configuration)'=='Release' and '$(OutputPath)' == '' and '$(_InPlugins)' == 'true'">
+    <PropertyGroup Condition="'$(OutputPath)' == '' and '$(_InPlugins)' == 'true'">
         <OutputPath>$(BaseOutputPath)plugins\$(MSBuildProjectName)\</OutputPath>
     </PropertyGroup>
 

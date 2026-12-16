@@ -34,6 +34,8 @@ public sealed class ClashPlugin : IModule
 public sealed class ClashMainView : IMainViewContribution
 {
     public const string ViewId = "clash.node-list";
+    public string FeatureId => "clash.nodes";
+    public bool IsDefaultDetail => true;
     public string Id => ViewId;
     public string Title => ClashResources.NodeList;
     public Type ViewType => typeof(NodeListView);

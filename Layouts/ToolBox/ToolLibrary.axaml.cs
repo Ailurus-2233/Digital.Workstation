@@ -1,9 +1,13 @@
+using DigitalWorkstation.Core.Framework.Windows;
+using DigitalWorkstation.Core.Abstractions.Contributions;
+using DigitalWorkstation.Core.Abstractions.Services;
+using DigitalWorkstation.Core.Framework.Layout;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
-using DigitalWorkstation.Core.Abstractions.Contributions;
+
 using DigitalWorkstation.Core.Abstractions.Regions;
 using DigitalWorkstation.Core.Common.Events;
 using DigitalWorkstation.Core.Framework.Contributions;
@@ -11,19 +15,18 @@ using DigitalWorkstation.Core.Framework.Contributions;
 namespace DigitalWorkstation.ToolBox;
 
 // 工具箱在同一工作区内组合工具列表与详情。
-public partial class ToolLibrary : UserControl
+public partial class ToolLibrary : UserControl, ILayoutNavigator
 {
-    private const string Mail = "mail-reader.inbox";
-    private const string Message = "mail-reader.message";
-    private const string Clash = "clash.nodes";
-    private const string Nodes = "clash.node-list";
-    private const string Notices = "notify-panel.notifications";
+    private string? _notices;
+    private readonly Dictionary<string, IMainViewContribution> _main = [];
+    private readonly Dictionary<string, string> _details = [];
+    private readonly Dictionary<string, string> _titles = [];
     private const string Settings = WellKnownViews.Settings;
 
     private readonly List<Entry> _tools = [];
     private readonly Dictionary<string, Type> _types = [];
-    private readonly Dictionary<string, Control> _instances = [];
-    private IContainerProvider _provider = null!;
+    private readonly Dictionary<string, DocumentRequest> _documents = [];
+    private WorkspaceNavigation _navigation = null!;
     private bool _collapsed;
     private string? _current;
 
@@ -31,59 +34,125 @@ public partial class ToolLibrary : UserControl
 
     internal void Connect(ShellContributionCollector collector, IContainerProvider provider, IEventAggregator events)
     {
-        _provider = provider;
-        foreach (var main in collector.GetMainViews()) _types[main.Id] = main.ViewType;
+        _navigation = provider.Resolve<WorkspaceNavigation>();
+        _navigation.Bind(this);
+        foreach (var main in collector.GetMainViews())
+        {
+            _types[main.Id] = main.ViewType;
+            _titles[main.Id] = main.Title;
+            _main[main.Id] = main;
+            if (main.IsDefaultDetail && main.FeatureId is { } owner) _details[owner] = main.Id;
+        }
         foreach (var tool in collector.GetToolViews())
         {
             _types[tool.Id] = tool.ViewType;
-            if (tool.Id == Notices)
+            _titles[tool.Id] = tool.Title;
+            if (tool.IsNotificationCenter)
             {
+                _notices = tool.Id;
                 NoticeButton.DataContext = tool.Badge;
                 continue;
             }
             _tools.Add(new Entry(tool));
         }
-        NoticeButton.IsVisible = _types.ContainsKey(Notices);
+        NoticeButton.IsVisible = _notices != null;
         SettingsButton.IsVisible = _types.ContainsKey(Settings);
-        events.GetEvent<OpenMainViewEvent>().Subscribe(OpenMainView);
-        events.GetEvent<OpenMainDocumentEvent>().Subscribe(ReadMessage);
-        events.GetEvent<CloseMainDocumentsEvent>().Subscribe(ClearMessage);
         events.GetEvent<ReturnHomeEvent>().Subscribe(ReturnHome);
         Render();
     }
 
-    private Control View(string id)
+    private Control View(string id) => _navigation.Resolve(id, _types[id], _documents.GetValueOrDefault(id));
+
+    private long _selection;
+
+    public async Task<WorkspaceNavigationResult> PresentAsync(string viewId, DocumentRequest? document, Func<bool> current)
     {
-        if (!_instances.TryGetValue(id, out var view))
-            _instances[id] = view = (Control)_provider.Resolve(_types[id]);
-        return view;
+        if (!_main.TryGetValue(viewId, out var main)) return WorkspaceNavigationResult.NotFound;
+        var owner = main.FeatureId ?? viewId;
+        if (!_types.ContainsKey(owner)) return WorkspaceNavigationResult.NotFound;
+        var previous = _documents.GetValueOrDefault(viewId);
+        var selection = _selection;
+        if (previous != null && previous.DocumentId != document?.DocumentId &&
+            !await ConfirmReplacementAsync(viewId)) return WorkspaceNavigationResult.Cancelled;
+        if (!current() || selection != _selection || !ReferenceEquals(previous, _documents.GetValueOrDefault(viewId)))
+            return WorkspaceNavigationResult.Cancelled;
+
+        var existing = _navigation.Contains(viewId, document?.DocumentId);
+        var candidate = _navigation.Resolve(viewId, main.ViewType, document);
+        if (document != null)
+        {
+            if (previous?.DocumentId == document.DocumentId &&
+                TabEditing.GetEditor(candidate) is not { HasUnsavedChanges: true } &&
+                TabEditing.GetEditor(candidate)?.PendingSave is not { IsCompleted: false })
+                candidate.DataContext = document.Model;
+            _documents[viewId] = document;
+        }
+        else _documents.Remove(viewId);
+        if (main.FeatureId != null) _details[owner] = viewId;
+        Open(owner);
+        if (previous != null && previous.DocumentId != document?.DocumentId)
+            _navigation.Release(viewId, previous.DocumentId);
+        return existing ? WorkspaceNavigationResult.Activated : WorkspaceNavigationResult.Opened;
     }
 
-    private void OpenMainView(string id)
+    private async Task<bool> ConfirmReplacementAsync(string id)
     {
-        if (id == Nodes) Open(Clash);
-        if (id == Settings) Open(Settings);
+        var page = View(id);
+        var editor = TabEditing.GetEditor(page);
+        if (editor == null || (!editor.HasUnsavedChanges && editor.PendingSave is not { IsCompleted: false })) return true;
+        if (TopLevel.GetTopLevel(this) is not Window owner) return false;
+        return await ConfirmEditorsAsync(owner, [page]);
     }
 
-    private void ReadMessage(MainDocument document)
+    public async Task<bool> CloseDocumentsAsync(string id)
     {
-        if (document.ViewId != Message || !_types.ContainsKey(Message)) return;
-        // 新邮件从正文开头读；切换工具再回来时复用当前阅读页。
-        _instances.Remove(Message);
-        View(Message).DataContext = document.Model;
-        Open(Mail);
+        if (!_documents.TryGetValue(id, out var old)) return true;
+        if (!await ConfirmReplacementAsync(id) || !ReferenceEquals(old, _documents.GetValueOrDefault(id))) return false;
+        _documents.Remove(id);
+        var owner = _main[id].FeatureId;
+        if (owner != null && _details.GetValueOrDefault(owner) == id) _details.Remove(owner);
+        if (_current == owner) Render();
+        _navigation.Release(id, old.DocumentId);
+        return true;
     }
 
-    private void ClearMessage(string id)
+    internal Task<bool> ConfirmExitAsync(Window owner) => ConfirmEditorsAsync(owner, _navigation.Views);
+
+    private static async Task<bool> ConfirmEditorsAsync(Window owner, IEnumerable<Control> pages)
     {
-        if (id != Message) return;
-        _instances.Remove(Message);
-        if (_current == Mail) Render();
+        var discarded = new Dictionary<IEditableTab, long>();
+        while (true)
+        {
+            var editor = pages.Select(TabEditing.GetEditor).OfType<IEditableTab>()
+                .FirstOrDefault(item => item.PendingSave is { IsCompleted: false } ||
+                    item.HasUnsavedChanges && (!discarded.TryGetValue(item, out var version) || version != item.DraftVersion));
+            if (editor == null) return true;
+            if (editor.PendingSave is { IsCompleted: false } pending)
+            {
+                await pending;
+                continue;
+            }
+            var version = editor.DraftVersion;
+            var choice = await TabCloseDialog.ShowAsync(owner, owner.Title ?? "", editor.ClosePrompt);
+            if (choice == TabCloseChoice.Cancel) return false;
+            if (version != editor.DraftVersion || editor.PendingSave is { IsCompleted: false }) continue;
+            if (choice == TabCloseChoice.Discard) discarded[editor] = version;
+            else if (!await editor.SaveChangesAsync() || editor.HasUnsavedChanges) return false;
+        }
     }
 
-    private void Open(string? id)
+    internal void Disconnect()
+    {
+        Detail.Content = ToolList.Content = null;
+        _documents.Clear();
+    }
+    internal (string? Feature, string? View) GetActiveContext() =>
+        (_current, _current == null ? null : _details.GetValueOrDefault(_current) ?? _current);
+
+    internal void Open(string? id)
     {
         if (id != null && !_types.ContainsKey(id)) return;
+        _selection++;
         _current = id;
         RailSearch.Text = "";
         Render();
@@ -93,30 +162,19 @@ public partial class ToolLibrary : UserControl
     {
         HomeButton.Classes.Set("active", _current == null);
         SettingsButton.Classes.Set("active", _current == Settings);
-        NoticeButton.Classes.Set("active", _current == Notices);
+        NoticeButton.Classes.Set("active", _notices != null && _current == _notices);
         Home.IsVisible = _current == null;
         Workspace.IsVisible = !Home.IsVisible;
         foreach (var entry in _tools) entry.IsSelected = entry.Id == _current;
         UpdateResults();
 
-        Heading.Text = _current switch
-        {
-            Settings => "设置",
-            Notices => "通知",
-            _ => _tools.Find(t => t.IsSelected)?.Title
-        };
-        ListPane.IsVisible = _current is Mail or Clash;
+        Heading.Text = _current == null ? "" : _titles[_current];
+        ListPane.IsVisible = _current != null && _main.Values.Any(view => view.FeatureId == _current);
         ToolList.Content = ListPane.IsVisible ? View(_current!) : null;
-        Detail.Content = _current switch
-        {
-            null => null,
-            Mail => _instances.GetValueOrDefault(Message),
-            Clash => _types.ContainsKey(Nodes) ? View(Nodes) : null,
-            _ => View(_current)
-        };
-        MailHint.IsVisible = _current == Mail && Detail.Content == null;
+        var detail = ListPane.IsVisible ? _details.GetValueOrDefault(_current!) : _current;
+        Detail.Content = detail == null ? null : View(detail);
+        DetailHint.IsVisible = ListPane.IsVisible && Detail.Content == null;
     }
-
     private void ToggleRail(object? sender, RoutedEventArgs e) => SetCollapsed(!_collapsed);
 
     private void SetCollapsed(bool collapsed)
@@ -132,7 +190,7 @@ public partial class ToolLibrary : UserControl
 
     private void ReturnHome() => Open(null);
     private void GoHome(object? sender, RoutedEventArgs e) => ReturnHome();
-    private void ShowNotices(object? sender, RoutedEventArgs e) => Open(Notices);
+    private void ShowNotices(object? sender, RoutedEventArgs e) => Open(_notices);
     private void ShowSettings(object? sender, RoutedEventArgs e) => Open(Settings);
     private void OpenTool(object? sender, RoutedEventArgs e)
     {
@@ -186,18 +244,8 @@ public partial class ToolLibrary : UserControl
         public string Title => tool.Title;
         public Geometry Icon { get; } = tool.IconPath is { } icon ? StreamGeometry.Parse(icon) : DefaultIcon;
         [ObservableProperty] private bool _isSelected;
-        public bool UsesSecondaryColor => Id == Clash;
-        public string Description => Id switch
-        {
-            Mail => "浏览收件箱，在列表旁阅读邮件正文",
-            Clash => "管理订阅、筛选节点和测试延迟",
-            _ => ""
-        };
-        public string Keywords => $"{Title} {Id} {Description} " + (Id switch
-        {
-            Mail => "邮件 收件箱 正文 邮箱 收信 email inbox",
-            Clash => "网络 代理 订阅 节点 测试延迟 测速 proxy",
-            _ => ""
-        });
+        public bool UsesSecondaryColor => tool.Order % 20 == 0;
+        public string Description => tool.Description;
+        public string Keywords => $"{Title} {Id} {Description} {tool.Keywords}";
     }
 }

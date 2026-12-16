@@ -4,7 +4,6 @@ namespace DigitalWorkstation.Core.Abstractions.Plugins;
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class PluginAttribute : Attribute
 {
-    public PluginAttribute() { }
     public PluginAttribute(string key, Type resourceType, string nameKey)
     {
         ArgumentNullException.ThrowIfNull(resourceType);
@@ -14,7 +13,7 @@ public sealed class PluginAttribute : Attribute
         NameKey = nameKey;
         Key = key;
     }
-    /// <summary>名称资源所有者，须位于插件程序集；旧入口回退到入口全名。</summary>
+    /// <summary>名称资源所有者，须位于插件程序集。</summary>
     public Type? ResourceType { get; }
     /// <summary>显示名称的资源键。</summary>
     public string? NameKey { get; }

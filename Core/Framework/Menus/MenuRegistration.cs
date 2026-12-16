@@ -1,3 +1,4 @@
+using DigitalWorkstation.Core.Abstractions.Commands;
 using DigitalWorkstation.Core.Services.Contributions;
 using DigitalWorkstation.Core.Framework.Windows;
 using System.Reflection;
@@ -72,7 +73,7 @@ public static class MenuRegistration
             foreach (var (method, item) in valid)
             {
                 registry.RegisterShellContribution<IMenuItemContribution>(
-                    provider => new ReflectedMenuItemContribution(provider.Resolve(menuType), method, item, group));
+                    provider => new ReflectedMenuItemContribution(provider.Resolve(menuType), method, item, group, provider.Resolve<ICommandDispatcher>()));
             }
         }
     }
@@ -88,7 +89,7 @@ internal sealed class ReflectedMenuItemContribution : IMenuItemContribution
     private readonly MethodInfo _method;
 
     public ReflectedMenuItemContribution(object instance, MethodInfo method, MenuItemAttribute item,
-        MenuGroupAttribute group)
+        MenuGroupAttribute group, ICommandDispatcher dispatcher)
     {
         _instance = instance;
         _method = method;
@@ -102,7 +103,12 @@ internal sealed class ReflectedMenuItemContribution : IMenuItemContribution
         GroupOrder = group.GroupOrder;
         NodeOrder = group.Order;
         Order = item.Order;
-        Command = new DelegateCommand(Execute);
+        var id = method.GetCustomAttribute<CommandAttribute>()?.Id ?? $"{method.DeclaringType?.FullName}.{method.Name}";
+        Command = new DelegateCommand(() => _ = dispatcher.ExecuteAsync(id, async () =>
+        {
+            if (_method.Invoke(_instance, null) is Task task) await task;
+            return true;
+        }));
     }
 
     public string Title { get; }
@@ -123,27 +129,4 @@ internal sealed class ReflectedMenuItemContribution : IMenuItemContribution
 
     public System.Windows.Input.ICommand Command { get; }
 
-    private void Execute()
-    {
-        _ = ExecuteAsync();
-    }
-
-    private async Task ExecuteAsync()
-    {
-        try
-        {
-            if (_method.Invoke(_instance, null) is Task task)
-            {
-                await task;
-            }
-        }
-        catch (Exception exception)
-        {
-            var actual = exception is TargetInvocationException { InnerException: not null } invocation
-                ? invocation.InnerException
-                : exception;
-            Logger.Error(actual, $"Menu command {_method.DeclaringType?.FullName}.{_method.Name} failed",
-                nameof(ReflectedMenuItemContribution));
-        }
-    }
 }

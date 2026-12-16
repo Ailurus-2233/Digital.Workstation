@@ -4,4 +4,5 @@
     <!-- 预览器需要完整的传递项目引用，Release 也使用 SDK 默认复制规则。 -->
     <Import Project="$(MSBuildThisFileDirectory)Build\ManageDlls.props"
             Condition=" '$(MSBuildProjectDirectory)' != '' and '$(MSBuildProjectName)' != 'Designer' and !$(MSBuildProjectDirectory.Contains('\UnitTest\')) "/>
+  <Import Project="$(MSBuildThisFileDirectory)Build/Versions.props" />
 </Project>

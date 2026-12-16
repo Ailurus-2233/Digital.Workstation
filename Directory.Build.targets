@@ -4,4 +4,5 @@
     <Import Project="$(MSBuildThisFileDirectory)Build\ManageDlls.targets"
             Condition=" '$(MSBuildProjectDirectory)' != '' and '$(MSBuildProjectName)' != 'Designer' and !$(MSBuildProjectDirectory.Contains('\UnitTest\')) " />
     <Import Project="$(MSBuildThisFileDirectory)Build\Plugins.targets" Condition="'$(_InPlugins)' == 'true'" />
+  <Import Project="$(MSBuildThisFileDirectory)Build/Versions.targets" />
 </Project>

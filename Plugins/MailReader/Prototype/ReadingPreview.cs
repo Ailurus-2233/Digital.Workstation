@@ -1,3 +1,4 @@
+using DigitalWorkstation.Core.Abstractions.Services;
 using DigitalWorkstation.MailReader.Inbox;
 using DigitalWorkstation.MailReader.Reading;
 using DigitalWorkstation.Core.Common.Events;
@@ -10,7 +11,7 @@ internal static class ReadingPreview
     internal static bool ShowSampleAtStartup => ShowReplySample || Environment.GetCommandLineArgs().Contains("--mail-reading-prototype");
 
     // The sample travels through the regular document route, without entering the inbox or cache.
-    internal static void OpenWhenReady(IEventAggregator events)
+    internal static void OpenWhenReady(IEventAggregator events, IWorkspaceNavigation navigation)
     {
         var progress = events.GetEvent<StartupProgressEvent>();
         SubscriptionToken? subscription = null;
@@ -19,7 +20,7 @@ internal static class ReadingPreview
             if (state.Phase != StartupPhase.Ready) return;
             subscription?.Dispose();
             var mail = ShowReplySample ? ReplySample() : Sample;
-            events.GetEvent<OpenMainDocumentEvent>().Publish(new MainDocument(MailMainView.ViewId, mail.Id, mail.Subject, mail));
+            _ = navigation.OpenDocumentAsync(new DocumentRequest(MailMainView.ViewId, mail.Id, mail.Subject, mail));
         }, keepSubscriberReferenceAlive: true);
     }
 

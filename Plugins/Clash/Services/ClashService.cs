@@ -14,7 +14,7 @@ namespace DigitalWorkstation.Clash.Services;
 
 internal enum ClashOperation { Idle, Other, UpdatingSubscriptions, Measuring, SelectingNode }
 
-public sealed class ClashService : IModuleService
+public sealed class ClashService : IExtensionService
 {
     private readonly string directory;
     private readonly string coreFolder;
@@ -57,6 +57,18 @@ public sealed class ClashService : IModuleService
         this.notifications = notifications;
         this.coreFolder = coreFolder ?? directory;
         this.delayTarget = delayTarget ?? new Uri("https://www.gstatic.com/generate_204");
+    }
+
+    Task IExtensionService.StartAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Start();
+        return Task.CompletedTask;
+    }
+
+    async Task IExtensionService.StopAsync(CancellationToken cancellationToken)
+    {
+        await Dispatcher.UIThread.InvokeAsync(Stop);
     }
 
     public void Start() => _ = Run(async () =>

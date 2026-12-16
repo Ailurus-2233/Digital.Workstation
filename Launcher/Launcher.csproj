@@ -1,18 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
+        <GenerateDependencyFile>false</GenerateDependencyFile>
         <OutputType>WinExe</OutputType>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <TargetFramework>net10.0</TargetFramework>
-        <AssemblyName>Launcher</AssemblyName>
+        <AssemblyName>DigitalWorkstation</AssemblyName>
         <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../Host/Host.csproj" />
         <ProjectReference Include="..\Core\Framework\Framework.csproj" />
         <!-- 布局、内置模块和插件随 Launcher 一起构建，但不作为启动器的编译或运行时引用。 -->
-        <ProjectReference Include="..\layouts\*\*.csproj;..\Modules\*\*.csproj;..\Plugins\**\*.csproj"
+        <ProjectReference Include="..\Layouts\*\*.csproj;..\Modules\*\*.csproj;..\Plugins\**\*.csproj"
                           Exclude="..\Plugins\**\obj\**;..\Plugins\**\bin\**"
                           ReferenceOutputAssembly="false" Private="false"
                           PrivateAssets="all" ExcludeAssets="all" />

@@ -1,31 +1,6 @@
 namespace DigitalWorkstation.Core.Abstractions.Contributions;
 
-/// <summary>
-///     工具视图默认栖身的 Bar
-/// </summary>
-public enum ToolViewPlacement
-{
-    /// <summary>
-    ///     ActivityBar（内容显示在 SideBar）
-    /// </summary>
-    ActivityBar,
-
-    /// <summary>
-    ///     右侧 AuxiliaryPanel
-    /// </summary>
-    AuxiliaryPanel,
-
-    /// <summary>
-    ///     底部 BottomPanel
-    /// </summary>
-    BottomPanel
-}
-
-/// <summary>
-///     声明一个 View 类是工具视图（ToolView）：带图标与标题的可停靠界面单元。
-///     由模块 RegisterTypes 中的 RegisterToolViews(Assembly) 扫描注册；
-///     <see cref="Default" /> 只是默认归属——用户拖拽后的实际归属以持久化布局为准。
-/// </summary>
+/// <summary>声明功能入口和主视图。具体呈现位置由当前布局决定。</summary>
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class ToolViewAttribute(string id, Type resourceType, string titleKey) : Attribute
 {
@@ -49,20 +24,7 @@ public sealed class ToolViewAttribute(string id, Type resourceType, string title
     /// </summary>
     public string? Icon { get; set; }
 
-    public string? MainViewId { get; set; }
-
-    /// <summary>
-    ///     默认栖身的 Bar
-    /// </summary>
-    public ToolViewPlacement Default { get; set; } = ToolViewPlacement.AuxiliaryPanel;
-
-    /// <summary>
-    ///     同一 Bar 内的默认排序权重，小者靠前
-    /// </summary>
+    public string Description { get; set; } = "";
+    public string Keywords { get; set; } = "";
     public int Order { get; set; }
-
-    /// <summary>
-    ///     是否允许用户拖拽迁移；false 且 <see cref="Default" /> 为 ActivityBar 时钉在 ActivityBar 底部段
-    /// </summary>
-    public bool AllowMove { get; set; } = true;
 }

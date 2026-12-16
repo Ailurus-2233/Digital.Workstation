@@ -49,7 +49,7 @@ public static class CommandRegistration
             foreach (var (method, command) in valid)
             {
                 registry.RegisterShellContribution<ICommandContribution>(
-                    provider => new ReflectedCommandContribution(provider.Resolve(hostType), method, command));
+                    provider => new ReflectedCommandContribution(provider.Resolve(hostType), method, command, provider.Resolve<ICommandDispatcher>()));
             }
         }
     }
@@ -61,16 +61,22 @@ public static class CommandRegistration
 /// </summary>
 internal sealed class ReflectedCommandContribution : ICommandContribution
 {
+    private readonly ICommandDispatcher _dispatcher;
     private readonly object _instance;
     private readonly MethodInfo _method;
 
-    public ReflectedCommandContribution(object instance, MethodInfo method, CommandAttribute attribute)
+    public ReflectedCommandContribution(object instance, MethodInfo method, CommandAttribute attribute, ICommandDispatcher dispatcher)
     {
+        _dispatcher = dispatcher;
         _instance = instance;
         _method = method;
         Id = attribute.Id ?? $"{method.DeclaringType?.FullName}.{method.Name}";
         Title = ResourceText.Get(attribute.ResourceType, attribute.Title);
         Gesture = attribute.Gesture;
+        var shortcuts = method.GetCustomAttributes<ShortcutAttribute>()
+            .Select(item => new ShortcutContribution(Id, item.Gesture, item.Scope, item.Target)).ToList();
+        if (!string.IsNullOrWhiteSpace(Gesture)) shortcuts.Insert(0, new(Id, Gesture, ShortcutScope.Application));
+        Shortcuts = shortcuts;
         Order = attribute.Order;
         IconPath = attribute.Icon;
         Command = new DelegateCommand(Execute);
@@ -80,7 +86,8 @@ internal sealed class ReflectedCommandContribution : ICommandContribution
 
     public string Title { get; }
 
-    public string? Gesture { get; }
+    public string? Gesture { get; internal set; }
+    public IReadOnlyList<ShortcutContribution> Shortcuts { get; }
 
     public int Order { get; }
 
@@ -93,22 +100,9 @@ internal sealed class ReflectedCommandContribution : ICommandContribution
         _ = ExecuteAsync();
     }
 
-    private async Task ExecuteAsync()
+    public Task<bool> ExecuteAsync() => _dispatcher.ExecuteAsync(Id, async () =>
     {
-        try
-        {
-            if (_method.Invoke(_instance, null) is Task task)
-            {
-                await task;
-            }
-        }
-        catch (Exception exception)
-        {
-            var actual = exception is TargetInvocationException { InnerException: not null } invocation
-                ? invocation.InnerException
-                : exception;
-            Logger.Error(actual, $"Command {_method.DeclaringType?.FullName}.{_method.Name} failed",
-                nameof(ReflectedCommandContribution));
-        }
-    }
+        if (_method.Invoke(_instance, null) is Task task) await task;
+        return true;
+    });
 }
