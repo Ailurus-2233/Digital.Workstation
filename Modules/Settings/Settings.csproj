@@ -3,7 +3,8 @@
     <PropertyGroup>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
-      <TargetFramework>net10.0</TargetFramework>
+      <ExtensionId>settings</ExtensionId>
+    <TargetFramework>net10.0</TargetFramework>
     </PropertyGroup>
 
     <ItemGroup>

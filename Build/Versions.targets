@@ -1,0 +1,18 @@
+<Project>
+  <ItemGroup>
+    <AssemblyMetadata Include="WorkstationVersion" Value="$(Version)" />
+    <AssemblyMetadata Include="WorkstationContractVersion" Value="$(WorkstationContractVersion)" />
+    <AssemblyMetadata Include="RequiredContractVersion" Value="$(RequiredContractVersion)" Condition="'$(RequiredContractVersion)' != ''" />
+    <AssemblyMetadata Include="ExtensionId" Value="$(ExtensionId)" Condition="'$(ExtensionId)' != ''" />
+  </ItemGroup>
+  <Target Name="ValidateWorkstationVersion" BeforeTargets="GenerateAssemblyInfo">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^[0-9]+[.][0-9]+[.][0-9]+$'))" Text="Invalid product version $(Version)" />
+    <Error Condition="'$(_InPlugins)' == 'true' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(RequiredContractVersion)', '^[0-9]+[.][0-9]+$'))" Text="Missing or invalid RequiredContractVersion" />
+  </Target>
+  <Target Name="DescribeBuiltIn" Returns="@(_Entry)">
+    <Error Condition="'$(ExtensionId)' == ''" Text="Missing ExtensionId in $(MSBuildProjectName)" />
+    <ItemGroup>
+      <_Entry Include="$(ExtensionId)|$(AssemblyName)|$(MSBuildProjectName)|$(_InLayouts)" />
+    </ItemGroup>
+  </Target>
+</Project>
