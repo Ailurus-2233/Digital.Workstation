@@ -17,8 +17,6 @@ public class SettingsModule : IModule
 {
     public void RegisterTypes(IContainerRegistry containerRegistry)
     {
-        containerRegistry.RegisterMenus(typeof(SettingsModule).Assembly);
-        containerRegistry.RegisterCommands(typeof(SettingsModule).Assembly);
         containerRegistry.RegisterSettings(typeof(SettingsModule).Assembly);
         containerRegistry.RegisterShellContribution<IMainViewContribution, SettingsMainView>();
         containerRegistry.Register<SettingsPageView>();

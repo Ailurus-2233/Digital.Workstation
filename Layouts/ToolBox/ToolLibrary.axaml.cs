@@ -47,7 +47,7 @@ public partial class ToolLibrary : UserControl, ILayoutNavigator
         {
             _types[tool.Id] = tool.ViewType;
             _titles[tool.Id] = tool.Title;
-            if (tool.IsNotificationCenter)
+            if (tool.Role == FeatureRole.Notifications)
             {
                 _notices = tool.Id;
                 NoticeButton.DataContext = tool.Badge;

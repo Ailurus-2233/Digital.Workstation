@@ -13,6 +13,7 @@ public interface IMainViewContribution
     /// </summary>
     string Id { get; }
 
+    FeatureRole Role => FeatureRole.Tool;
     Type? DocumentType => null;
     string? FeatureId => null;
     bool IsDefaultDetail => false;

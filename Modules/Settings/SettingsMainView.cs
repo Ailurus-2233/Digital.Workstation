@@ -10,6 +10,7 @@ namespace DigitalWorkstation.Settings;
 /// </summary>
 public class SettingsMainView : IMainViewContribution
 {
+    public FeatureRole Role => FeatureRole.Settings;
     public string Id => WellKnownViews.Settings;
     public string Title => Resources.SettingsResources.SettingsTitle;
 

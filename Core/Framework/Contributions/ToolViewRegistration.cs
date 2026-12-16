@@ -1,3 +1,5 @@
+using DigitalWorkstation.Core.Framework.Commands;
+using DigitalWorkstation.Core.Framework.Menus;
 using DigitalWorkstation.Core.Services.Contributions;
 using System.Reflection;
 using Avalonia.Controls;
@@ -15,11 +17,13 @@ namespace DigitalWorkstation.Core.Framework.Contributions;
 public static class ToolViewRegistration
 {
     /// <summary>
-    ///     扫描 <paramref name="assembly" /> 中的工具视图并注册。模块在自身 RegisterTypes 中调用，
+    ///     扫描 <paramref name="assembly" /> 中的工具视图、菜单和命令，由启动协调器调用，
     ///     传入本模块程序集
     /// </summary>
-    public static void RegisterToolViews(this IContainerRegistry registry, Assembly assembly)
+    internal static void RegisterExtensionContributions(this IContainerRegistry registry, Assembly assembly)
     {
+        registry.RegisterCommands(assembly);
+        registry.RegisterMenus(assembly);
         var seenIds = new HashSet<string>();
         foreach (var type in assembly.DefinedTypes)
         {
@@ -31,9 +35,7 @@ public static class ToolViewRegistration
 
             if (type.IsAbstract || !typeof(Control).IsAssignableFrom(type))
             {
-                Logger.Warning($"Tool view {type.FullName} must be a concrete Control; skipping",
-                    nameof(ToolViewRegistration));
-                continue;
+                throw new InvalidDataException($"Invalid tool view {type.FullName}");
             }
 
             if (!seenIds.Add(attribute.Id))

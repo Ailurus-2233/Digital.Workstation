@@ -24,7 +24,6 @@ public sealed class MailPlugin : IModule
         registry.RegisterShellContribution<ProxyModule>(_ => new ProxyModule(Id, MailResources.PluginName));
         registry.RegisterModuleService<MailService>();
         registry.RegisterSettings(typeof(MailPlugin).Assembly);
-        registry.RegisterToolViews(typeof(MailPlugin).Assembly);
         registry.RegisterShellContribution<IMainViewContribution, MailMainView>();
         registry.Register<MailAccountViewModel>();
         registry.Register(typeof(MailAccountView), provider => new MailAccountView(provider.Resolve<MailAccountViewModel>()));

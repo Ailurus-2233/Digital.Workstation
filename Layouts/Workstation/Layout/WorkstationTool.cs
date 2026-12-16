@@ -13,6 +13,6 @@ public sealed class WorkstationTool(ToolViewContribution feature)
     public Type ViewType => feature.ViewType;
     public int Order => feature.Order;
     public bool AllowMove => true;
-    public ToolViewPlacement Placement => feature.IsNotificationCenter
+    public ToolViewPlacement Placement => feature.Role == FeatureRole.Notifications
         ? ToolViewPlacement.AuxiliaryPanel : ToolViewPlacement.ActivityBar;
 }
