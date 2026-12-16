@@ -1,9 +1,9 @@
-﻿namespace DigitalWorkstation.Core.Abstractions.Contributions;
+namespace DigitalWorkstation.Core.Abstractions.Contributions;
 
 /// <summary>
 ///     模块向 MainContent 贡献主视图的契约。
 ///     模块在 <see cref="Prism.Ioc.IContainerRegistry" /> 中以本接口注册实现；
-///     SideBar 内交互请求打开主视图时（OpenMainViewEvent，负载为 <see cref="Id" />），
+///     SideBar 内交互请求打开主视图时（IWorkspaceNavigation.OpenAsync，负载为 <see cref="Id" />），
 ///     shell 找到对应贡献并经容器解析 <see cref="ViewType" />，打开或激活对应标签。
 /// </summary>
 public interface IMainViewContribution
@@ -13,6 +13,9 @@ public interface IMainViewContribution
     /// </summary>
     string Id { get; }
 
+    Type? DocumentType => null;
+    string? FeatureId => null;
+    bool IsDefaultDetail => false;
     string Title => Id;
 
     /// <summary>

@@ -11,7 +11,7 @@ public sealed class ConfigurationPersistence : IDisposable
     private readonly List<IConfigurationFile> _files = [];
     private bool _disposed;
 
-    internal DebouncedJsonFile<T> CreateFile<T>(string path, JsonSerializerOptions options) where T : class
+    public DebouncedJsonFile<T> CreateFile<T>(string path, JsonSerializerOptions options) where T : class
     {
         lock (_gate)
         {
@@ -53,7 +53,7 @@ public sealed class ConfigurationPersistence : IDisposable
     }
 }
 
-internal interface IConfigurationFile : IDisposable
+public interface IConfigurationFile : IDisposable
 {
     bool FlushPending();
 }
