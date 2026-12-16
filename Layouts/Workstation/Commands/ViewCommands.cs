@@ -11,25 +11,25 @@ namespace DigitalWorkstation.Workstation.Commands;
 /// </summary>
 public class ViewCommands(IEventAggregator eventAggregator)
 {
-    [Command(typeof(WorkstationResources), nameof(WorkstationResources.ToggleSideBarTitle), Order = 100, Icon = Icons.PanelLeft, Gesture = "Ctrl+B")]
+    [Command(typeof(WorkstationResources), nameof(WorkstationResources.ToggleSideBarTitle), Id = "panel.left.toggle", Order = 100, Icon = Icons.PanelLeft, Gesture = "Ctrl+B")]
     public void ToggleSideBar()
     {
         eventAggregator.GetEvent<TogglePanelVisibilityEvent>().Publish(TogglePanelTarget.SideBar);
     }
 
-    [Command(typeof(WorkstationResources), nameof(WorkstationResources.ToggleBottomPanelTitle), Order = 200, Icon = Icons.PanelBottom, Gesture = "Ctrl+J")]
+    [Command(typeof(WorkstationResources), nameof(WorkstationResources.ToggleBottomPanelTitle), Id = "panel.bottom.toggle", Order = 200, Icon = Icons.PanelBottom, Gesture = "Ctrl+J")]
     public void ToggleBottomPanel()
     {
         eventAggregator.GetEvent<TogglePanelVisibilityEvent>().Publish(TogglePanelTarget.BottomPanel);
     }
 
-    [Command(typeof(WorkstationResources), nameof(WorkstationResources.ToggleAuxiliaryPanelTitle), Order = 300, Icon = Icons.PanelRight, Gesture = "Ctrl+Alt+B")]
+    [Command(typeof(WorkstationResources), nameof(WorkstationResources.ToggleAuxiliaryPanelTitle), Id = "panel.right.toggle", Order = 300, Icon = Icons.PanelRight, Gesture = "Ctrl+Alt+B")]
     public void ToggleAuxiliaryPanel()
     {
         eventAggregator.GetEvent<TogglePanelVisibilityEvent>().Publish(TogglePanelTarget.AuxiliaryPanel);
     }
 
-    [Command(typeof(WorkstationResources), nameof(WorkstationResources.ResetLayoutTitle), Order = 400)]
+    [Command(typeof(WorkstationResources), nameof(WorkstationResources.ResetLayoutTitle), Id = "layout.reset", Order = 400)]
     public void ResetLayout()
     {
         eventAggregator.GetEvent<ResetLayoutEvent>().Publish();

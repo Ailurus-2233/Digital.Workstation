@@ -12,7 +12,20 @@ public sealed class ShortcutAttribute(string gesture, ShortcutScope scope, strin
     public string? Target { get; } = target;
 }
 
+public enum CommandResult { Succeeded, Disabled, NotFound, Cancelled, Busy, Failed }
+public sealed record CommandContext(string? FeatureId, string? ViewId, string? DocumentId);
+
+public interface ICommandHandler
+{
+    Task ExecuteAsync(CommandContext context, CancellationToken token);
+}
+
 public interface ICommandDispatcher
 {
-    Task<bool> ExecuteAsync(string id, Func<Task<bool>> invoke);
+    bool CanExecute(string id);
+    Task<CommandResult> ExecuteAsync(string id, CancellationToken token = default);
+    void Register(string id, Func<CommandContext, CancellationToken, Task<bool>> execute,
+        Func<CommandContext, bool>? enabled = null);
+    void SetContext(CommandContext context);
+    event Action? StateChanged;
 }

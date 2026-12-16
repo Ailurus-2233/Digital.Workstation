@@ -210,7 +210,7 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
         {
             StatusBarItems.Add(new StatusBarItemViewModel(item));
         }
-        Commands = _collector.GetCommands(id => _ = OpenFeature(id));
+        Commands = _collector.GetCommands();
         _contributionsLoaded = true;
     }
 

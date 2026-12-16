@@ -100,6 +100,7 @@ public abstract class FrameworkApplication : PrismApplication
             // 阶段 3：就绪——启动台关闭、工作区显示
             var total = coordinator.Total;
             Container.Resolve<ShellContributionCatalog>().PrepareUnowned();
+            Container.Resolve<ShellContributionCollector>().PrepareCommands(Container.Resolve<WorkspaceNavigation>());
             var window = CurrentLayout.CreateMainWindow(Container);
             _workspace = window;
             WorkspaceBounds? bounds = null;

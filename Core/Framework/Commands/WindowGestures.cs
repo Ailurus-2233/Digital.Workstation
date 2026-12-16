@@ -5,6 +5,11 @@ using DigitalWorkstation.Core.Common;
 
 namespace DigitalWorkstation.Core.Framework.Commands;
 
+internal interface IBoundGesture
+{
+    string? Gesture { get; set; }
+}
+
 public static class WindowGestures
 {
     public static void Bind(Window window, IEnumerable<ICommandContribution> commands,
@@ -14,12 +19,13 @@ public static class WindowGestures
         foreach (var command in commands)
         {
             var shortcuts = command.Shortcuts.ToArray();
-            if (command is ReflectedCommandContribution reflected) reflected.Gesture = null;
+            if (command is IBoundGesture reflected) reflected.Gesture = null;
             foreach (var shortcut in shortcuts)
             {
                 try
                 {
-                    if (!Enum.IsDefined(shortcut.Scope) ||
+                    if (shortcut.CommandId != command.Id || string.IsNullOrWhiteSpace(shortcut.Gesture) ||
+                        !Enum.IsDefined(shortcut.Scope) ||
                         (shortcut.Scope >= ShortcutScope.Feature && string.IsNullOrWhiteSpace(shortcut.Target)))
                         throw new FormatException("Missing shortcut scope or target.");
                     var text = string.Join("+", shortcut.Gesture.Split('+').Select(part =>
@@ -56,7 +62,7 @@ public static class WindowGestures
                 .Select(items => items.First()).OrderByDescending(item => item.Shortcut.Scope).ToArray();
             if (accepted.Length == 0) continue;
             foreach (var binding in accepted)
-                if (binding.Command is ReflectedCommandContribution command)
+                if (binding.Command is IBoundGesture command)
                     command.Gesture ??= binding.Key.ToString();
 
             window.KeyBindings.Add(new KeyBinding

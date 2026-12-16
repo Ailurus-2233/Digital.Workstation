@@ -24,7 +24,7 @@ public sealed class ToolBoxLayout : ILayout, ILayoutBinder
         var window = (ToolBoxWindow)MainWindow!;
         var collector = Container.Resolve<ShellContributionCollector>();
         window.Library.Connect(collector, Container, Container.Resolve<IEventAggregator>());
-        DigitalWorkstation.Core.Framework.Commands.WindowGestures.Bind(window, collector.GetCommands(window.Library.Open),
+        DigitalWorkstation.Core.Framework.Commands.WindowGestures.Bind(window, collector.GetCommands(),
             window.Library.GetActiveContext, "ToolBox");
         window.SetApplicationMenu(collector.GetMenuBarItems());
         foreach (var bubble in Container.Resolve<ShellContributionCatalog>().Get<Control>())

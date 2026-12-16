@@ -1,108 +1,113 @@
 using DigitalWorkstation.Core.Services.Contributions;
 using System.Reflection;
-using DigitalWorkstation.Core.Framework.Contributions;
+using System.Runtime.CompilerServices;
 using DigitalWorkstation.Core.Abstractions.Commands;
 using DigitalWorkstation.Core.Common;
 using DigitalWorkstation.Core.Resource;
 
 namespace DigitalWorkstation.Core.Framework.Commands;
 
-/// <summary>
-///     attribute 命令注册：扫描程序集中标注 <see cref="CommandAttribute" /> 的方法，
-///     把宿主类注册为 singleton，并为每个合法方法生成一个 <see cref="ICommandContribution" />
-///     实现注册进容器。扫描只在模块注册时发生一次；宿主类实例在启动准备时经容器解析一次，之后复用
-/// </summary>
+/// <summary>只扫描当前扩展。注册期间不创建命令宿主，首次执行时创建并缓存委托。</summary>
 public static class CommandRegistration
 {
-    /// <summary>
-    ///     扫描 <paramref name="assembly" /> 中的命令方法并注册。模块在自身 RegisterTypes 中调用，
-    ///     传入本模块程序集；不做全局程序集扫描。免类级 attribute：任何类的公共实例方法标注即被扫描
-    /// </summary>
     public static void RegisterCommands(this IContainerRegistry registry, Assembly assembly)
     {
         foreach (var type in assembly.DefinedTypes)
         {
-            var methods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                .Select(method => (Method: method, Command: method.GetCustomAttribute<CommandAttribute>()))
-                .Where(entry => entry.Command is not null);
-            var valid = new List<(MethodInfo Method, CommandAttribute Command)>();
-            foreach (var (method, command) in methods)
+            var handler = type.GetCustomAttribute<CommandAttribute>();
+            if (handler != null && !type.IsAbstract && typeof(ICommandHandler).IsAssignableFrom(type))
             {
-                if (method.GetParameters().Length > 0 ||
-                    (method.ReturnType != typeof(void) && method.ReturnType != typeof(Task)))
+                registry.Register(type.AsType());
+                registry.RegisterShellContribution<ICommandContribution>(provider =>
+                    new ReflectedCommandContribution(handler, [], provider.Resolve<ICommandDispatcher>(),
+                        async (context, token) =>
+                        {
+                            var instance = (ICommandHandler)provider.Resolve(type.AsType());
+                            await instance.ExecuteAsync(context, token);
+                            return true;
+                        }));
+            }
+
+            var registered = false;
+            foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                var attribute = method.GetCustomAttribute<CommandAttribute>();
+                if (attribute == null) continue;
+                var args = method.GetParameters();
+                if (method.ContainsGenericParameters || method.ReturnType == typeof(void) &&
+                    (args.Length != 0 || method.IsDefined(typeof(AsyncStateMachineAttribute))) ||
+                    method.ReturnType != typeof(void) && (method.ReturnType != typeof(Task) ||
+                        args.Length > 1 || args.Length == 1 && args[0].ParameterType != typeof(CancellationToken)))
                 {
-                    Logger.Warning(
-                        $"Command method {type.FullName}.{method.Name} has an invalid signature; only parameterless void or Task methods are supported. Skipping",
-                        nameof(CommandRegistration));
+                    Logger.Warning($"Invalid command method {type.FullName}.{method.Name}", nameof(CommandRegistration));
                     continue;
                 }
-                valid.Add((method, command!));
-            }
-
-            if (valid.Count == 0)
-            {
-                continue;
-            }
-
-            var hostType = type.AsType();
-            registry.RegisterSingleton(hostType);
-            foreach (var (method, command) in valid)
-            {
-                registry.RegisterShellContribution<ICommandContribution>(
-                    provider => new ReflectedCommandContribution(provider.Resolve(hostType), method, command, provider.Resolve<ICommandDispatcher>()));
+                if (!registered) registry.RegisterSingleton(type.AsType());
+                registered = true;
+                registry.RegisterShellContribution<ICommandContribution>(provider =>
+                {
+                    var invoke = new Lazy<Func<CancellationToken, Task>>(() => Bind(provider.Resolve(type.AsType()), method));
+                    return new ReflectedCommandContribution(attribute, method.GetCustomAttributes<ShortcutAttribute>(),
+                        provider.Resolve<ICommandDispatcher>(), async (_, token) =>
+                        {
+                            await invoke.Value(token);
+                            return true;
+                        });
+                });
             }
         }
     }
+
+    private static Func<CancellationToken, Task> Bind(object host, MethodInfo method)
+    {
+        if (method.GetParameters().Length == 1) return method.CreateDelegate<Func<CancellationToken, Task>>(host);
+        if (method.ReturnType == typeof(Task))
+        {
+            var action = method.CreateDelegate<Func<Task>>(host);
+            return _ => action();
+        }
+        var run = method.CreateDelegate<Action>(host);
+        return _ => { run(); return Task.CompletedTask; };
+    }
 }
 
-/// <summary>
-///     由 <see cref="CommandRegistration" /> 生成的命令贡献：包装宿主类实例与方法信息，
-///     执行时反射调用；<c>Task</c> 方法异步等待，异常记日志不抛出
-/// </summary>
-internal sealed class ReflectedCommandContribution : ICommandContribution
+internal sealed class ReflectedCommandContribution : ICommandContribution, IBoundGesture
 {
-    private readonly ICommandDispatcher _dispatcher;
-    private readonly object _instance;
-    private readonly MethodInfo _method;
+    private readonly ICommandDispatcher dispatcher;
+    internal Func<CommandContext, CancellationToken, Task<bool>> Invoke { get; }
 
-    public ReflectedCommandContribution(object instance, MethodInfo method, CommandAttribute attribute, ICommandDispatcher dispatcher)
+    public ReflectedCommandContribution(CommandAttribute attribute, IEnumerable<ShortcutAttribute> gestures,
+        ICommandDispatcher dispatcher, Func<CommandContext, CancellationToken, Task<bool>> invoke)
     {
-        _dispatcher = dispatcher;
-        _instance = instance;
-        _method = method;
-        Id = attribute.Id ?? $"{method.DeclaringType?.FullName}.{method.Name}";
+        this.dispatcher = dispatcher;
+        Invoke = invoke;
+        Id = attribute.Id ?? throw new InvalidDataException("Missing command Id");
         Title = ResourceText.Get(attribute.ResourceType, attribute.Title);
-        Gesture = attribute.Gesture;
-        var shortcuts = method.GetCustomAttributes<ShortcutAttribute>()
-            .Select(item => new ShortcutContribution(Id, item.Gesture, item.Scope, item.Target)).ToList();
-        if (!string.IsNullOrWhiteSpace(Gesture)) shortcuts.Insert(0, new(Id, Gesture, ShortcutScope.Application));
+        var shortcuts = gestures.Select(item => new ShortcutContribution(Id, item.Gesture, item.Scope, item.Target)).ToList();
+        if (!string.IsNullOrWhiteSpace(attribute.Gesture)) shortcuts.Insert(0, new(Id, attribute.Gesture, ShortcutScope.Application));
         Shortcuts = shortcuts;
+        Keywords = attribute.Keywords;
+        ShowInPalette = attribute.ShowInPalette;
         Order = attribute.Order;
         IconPath = attribute.Icon;
-        Command = new DelegateCommand(Execute);
+        Command = BindCommand(dispatcher, Id);
     }
 
+    internal static DelegateCommand BindCommand(ICommandDispatcher dispatcher, string id)
+    {
+        var command = new DelegateCommand(() => _ = dispatcher.ExecuteAsync(id), () => dispatcher.CanExecute(id));
+        dispatcher.StateChanged += command.RaiseCanExecuteChanged;
+        return command;
+    }
+
+    public string Keywords { get; }
+    public bool ShowInPalette { get; }
     public string Id { get; }
-
     public string Title { get; }
-
-    public string? Gesture { get; internal set; }
+    public string? Gesture { get; set; }
     public IReadOnlyList<ShortcutContribution> Shortcuts { get; }
-
     public int Order { get; }
-
     public string? IconPath { get; }
-
     public System.Windows.Input.ICommand Command { get; }
-
-    private void Execute()
-    {
-        _ = ExecuteAsync();
-    }
-
-    public Task<bool> ExecuteAsync() => _dispatcher.ExecuteAsync(Id, async () =>
-    {
-        if (_method.Invoke(_instance, null) is Task task) await task;
-        return true;
-    });
+    public async Task<bool> ExecuteAsync() => await dispatcher.ExecuteAsync(Id) == CommandResult.Succeeded;
 }

@@ -16,6 +16,7 @@ public class FileMenus(DigitalWorkstation.Core.Abstractions.Services.IApplicatio
     /// <summary>
     ///     关闭整个应用
     /// </summary>
+    [DigitalWorkstation.Core.Abstractions.Commands.Command(typeof(SharedResources), nameof(SharedResources.MenuExitTitle), Id = "application.exit", Order = 100, Icon = Icons.MenuExit)]
     [MenuItem(typeof(SharedResources), nameof(SharedResources.MenuExitTitle), Order = 100, Icon = Icons.MenuExit)]
     public async Task Exit()
     {

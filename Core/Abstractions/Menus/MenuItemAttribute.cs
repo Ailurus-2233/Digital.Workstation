@@ -16,6 +16,7 @@ public sealed class MenuItemAttribute(Type resourceType, string title) : Attribu
     ///     显示标题的资源键，贡献实例化时从 ResourceType 解析，缺键回退键名本身
     /// </summary>
     public string Title { get; } = title;
+    public string? CommandId { get; set; }
 
     /// <summary>
     ///     同组内的排序权重，小者靠前；同 Order 按解析后的标题字典序

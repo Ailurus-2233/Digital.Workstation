@@ -12,19 +12,19 @@ namespace DigitalWorkstation.Workstation.Menus;
 [MenuGroup("shell.view", typeof(WorkstationResources), nameof(WorkstationResources.MenuViewTitle), Group = "Panels", GroupOrder = 100, Order = 200)]
 public class ViewPanelMenus(IEventAggregator eventAggregator)
 {
-    [MenuItem(typeof(WorkstationResources), nameof(WorkstationResources.ToggleSideBarTitle), Order = 100, Icon = Icons.PanelLeft)]
+    [MenuItem(typeof(WorkstationResources), nameof(WorkstationResources.ToggleSideBarTitle), CommandId = "panel.left.toggle", Order = 100, Icon = Icons.PanelLeft)]
     public void ToggleSideBar()
     {
         eventAggregator.GetEvent<TogglePanelVisibilityEvent>().Publish(TogglePanelTarget.SideBar);
     }
 
-    [MenuItem(typeof(WorkstationResources), nameof(WorkstationResources.ToggleBottomPanelTitle), Order = 200, Icon = Icons.PanelBottom)]
+    [MenuItem(typeof(WorkstationResources), nameof(WorkstationResources.ToggleBottomPanelTitle), CommandId = "panel.bottom.toggle", Order = 200, Icon = Icons.PanelBottom)]
     public void ToggleBottomPanel()
     {
         eventAggregator.GetEvent<TogglePanelVisibilityEvent>().Publish(TogglePanelTarget.BottomPanel);
     }
 
-    [MenuItem(typeof(WorkstationResources), nameof(WorkstationResources.ToggleAuxiliaryPanelTitle), Order = 300, Icon = Icons.PanelRight)]
+    [MenuItem(typeof(WorkstationResources), nameof(WorkstationResources.ToggleAuxiliaryPanelTitle), CommandId = "panel.right.toggle", Order = 300, Icon = Icons.PanelRight)]
     public void ToggleAuxiliaryPanel()
     {
         eventAggregator.GetEvent<TogglePanelVisibilityEvent>().Publish(TogglePanelTarget.AuxiliaryPanel);

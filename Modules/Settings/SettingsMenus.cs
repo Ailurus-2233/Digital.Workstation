@@ -11,8 +11,6 @@ namespace DigitalWorkstation.Settings;
 [MenuGroup("shell.file", Group = "Navigation", GroupOrder = 100, Order = 100)]
 public class SettingsMenus(IViewNavigationService navigation)
 {
-    [Command(typeof(SettingsResources), nameof(SettingsResources.SettingsTitle), Order = 600, Icon = Icons.Settings, Gesture = "Ctrl+OemComma")]
-
-    [MenuItem(typeof(SettingsResources), nameof(SettingsResources.SettingsTitle), Order = 100, Icon = Icons.Settings)]
+    [MenuItem(typeof(SettingsResources), nameof(SettingsResources.SettingsTitle), CommandId = "Feature.Open." + WellKnownViews.Settings, Order = 100, Icon = Icons.Settings)]
     public void OpenSettings() => _ = navigation.OpenViewAsync(WellKnownViews.Settings);
 }

@@ -11,9 +11,11 @@ namespace DigitalWorkstation.Core.Abstractions.Commands;
 public interface ICommandContribution
 {
     /// <summary>
-    ///     稳定标识：默认「声明类全名.方法名」，MRU 记忆与键绑定引用的依据；全局唯一，冲突者被丢弃
+    ///     稳定标识：显式声明，MRU 记忆与键绑定引用的依据；全局唯一，冲突者被丢弃
     /// </summary>
     string Id { get; }
+    bool ShowInPalette => true;
+    string Keywords => "";
 
     /// <summary>
     ///     显示标题（已按当前 UI 区域性解析）
