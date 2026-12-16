@@ -7,12 +7,7 @@ public interface IToolViewBadge : INotifyPropertyChanged
     string? BadgeText { get; }
 }
 
-/// <summary>
-///     工具视图（ToolView）的贡献元数据：由 Framework 侧 RegisterToolViews
-///     扫描 <see cref="ToolViewAttribute" /> 生成并注册进容器，shell 收集后渲染到
-///     <see cref="Placement" /> 对应的 Bar；激活时经容器解析 <see cref="ViewType" /> 显示内容。
-///     面板收起期间其 tab 的激活操作会被 ShellLayoutState 拒绝。
-/// </summary>
+/// <summary>功能入口及其主视图，布局决定呈现方式。</summary>
 public sealed class ToolViewContribution
 {
     /// <summary>
@@ -38,20 +33,10 @@ public sealed class ToolViewContribution
     /// </summary>
     public required int Order { get; init; }
 
-    /// <summary>
-    ///     默认栖身的 Bar；用户拖拽后的实际归属以持久化布局为准
-    /// </summary>
-    public required ToolViewPlacement Placement { get; init; }
+    public string Description { get; set; } = "";
+    public string Keywords { get; set; } = "";
+    public bool IsNotificationCenter { get; init; }
 
-    /// <summary>
-    ///     是否允许用户拖拽迁移
-    /// </summary>
-    public required bool AllowMove { get; init; }
-
-    /// <summary>
-    ///     工具面板内可显式打开的主视图标识
-    /// </summary>
-    public string? MainViewId { get; init; }
 
     /// <summary>内容视图类型，经容器解析以支持依赖注入。</summary>
     public required Type ViewType { get; init; }

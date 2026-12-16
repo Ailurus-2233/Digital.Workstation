@@ -33,13 +33,15 @@ public sealed class MailPlugin : IModule
     }
     public void OnInitialized(IContainerProvider provider)
     {
-        if (ReadingPreview.ShowSampleAtStartup) ReadingPreview.OpenWhenReady(provider.Resolve<IEventAggregator>());
+        if (ReadingPreview.ShowSampleAtStartup) ReadingPreview.OpenWhenReady(provider.Resolve<IEventAggregator>(), provider.Resolve<DigitalWorkstation.Core.Abstractions.Services.IWorkspaceNavigation>());
     }
 }
 
 public sealed class MailMainView : IMainViewContribution
 {
     public const string ViewId = "mail-reader.message";
+    public Type DocumentType => typeof(MailMessage);
+    public string FeatureId => "mail-reader.inbox";
     public string Id => ViewId;
     public Type ViewType => typeof(MailReadingView);
     public string Title => MailResources.PluginName;

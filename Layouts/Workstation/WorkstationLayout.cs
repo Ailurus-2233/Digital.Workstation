@@ -36,7 +36,7 @@ public sealed class WorkstationLayout : ILayout, ILayoutBinder
     ///     Ready 前收集已准备好的贡献并连接菜单与命令手势。
     /// </summary>
     public Window CreateMainWindow(IContainerProvider provider) => provider.Resolve<MainWindow>();
-    public void Unbind(Window window) { }
+    public void Unbind(Window window) => (window.DataContext as MainWindowViewModel)?.Disconnect();
     public void Bind(Window MainWindow, IContainerProvider Container)
     {
         if (MainWindow is not MainWindow window) return;

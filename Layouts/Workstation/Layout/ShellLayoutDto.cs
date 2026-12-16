@@ -1,3 +1,4 @@
+using DigitalWorkstation.Workstation;
 using DigitalWorkstation.Core.Abstractions.Layout;
 using DigitalWorkstation.Core.Abstractions.Contributions;
 

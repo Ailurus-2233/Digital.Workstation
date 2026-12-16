@@ -8,7 +8,7 @@ using Ursa.Controls;
 
 namespace DigitalWorkstation.ToolBox;
 
-public partial class ToolBoxWindow : UrsaWindow
+public partial class ToolBoxWindow : UrsaWindow, DigitalWorkstation.Core.Abstractions.Services.IWorkspaceCloseGuard
 {
     private readonly TranslateTransform _captionOffset = new();
 
@@ -32,6 +32,8 @@ public partial class ToolBoxWindow : UrsaWindow
             Command = new DelegateCommand(Library.FindTool)
         });
     }
+
+    public Task<bool> ConfirmExitAsync() => Library.ConfirmExitAsync(this);
 
     private void CenterCaption(object? sender, EventArgs e)
     {

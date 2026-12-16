@@ -52,12 +52,13 @@ public class ShellContributionCollector(ShellContributionCatalog catalog, Settin
     ///     收集全部命令贡献，按 Order 升序、同 Order 按解析后标题字典序（Ordinal）；
     ///     Id 冲突时保留先注册者，后者丢弃并记日志
     /// </summary>
-    public IReadOnlyList<ICommandContribution> GetCommands()
+    public IReadOnlyList<ICommandContribution> GetCommands(Action<string> open)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         return
         [
             .. catalog.Get<ICommandContribution>()
+                .Concat(GetToolViews().Select(tool => new FeatureCommand(tool, open)))
                 .Where(command =>
                 {
                     if (ids.Add(command.Id))
@@ -91,4 +92,15 @@ public class ShellContributionCollector(ShellContributionCatalog catalog, Settin
     public IReadOnlyList<SettingGroupContribution> GetSettingGroups() => settings.GetGroups();
 
     public IReadOnlyList<SettingItemContribution> GetSettingItems() => settings.GetItems();
+}
+
+
+internal sealed class FeatureCommand(ToolViewContribution tool, Action<string> open) : ICommandContribution
+{
+    public string Id => $"feature.{tool.Id}.open";
+    public string Title => tool.Title;
+    public string? Gesture => null;
+    public string? IconPath => tool.IconPath;
+    public int Order => tool.Order;
+    public System.Windows.Input.ICommand Command { get; } = new DelegateCommand(() => open(tool.Id));
 }

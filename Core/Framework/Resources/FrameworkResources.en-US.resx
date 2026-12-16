@@ -86,4 +86,7 @@
   <data name="InterfacePaletteName" xml:space="preserve"><value>Color scheme</value></data>
   <data name="InterfaceFontName" xml:space="preserve"><value>Interface font</value></data>
   <data name="SystemDefaultFont" xml:space="preserve"><value>System default</value></data>
+<data name="SaveChanges"><value>Save</value></data>
+<data name="DiscardChanges"><value>Discard changes</value></data>
+<data name="CancelClose"><value>Cancel</value></data>
 </root>

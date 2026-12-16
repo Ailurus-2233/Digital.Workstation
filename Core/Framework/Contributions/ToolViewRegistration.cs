@@ -38,10 +38,7 @@ public static class ToolViewRegistration
 
             if (!seenIds.Add(attribute.Id))
             {
-                Logger.Warning(
-                    $"Duplicate tool view ID \"{attribute.Id}\" in assembly {assembly.GetName().Name}; skipping {type.FullName}",
-                    nameof(ToolViewRegistration));
-                continue;
+                throw new InvalidDataException($"Duplicate tool view ID {attribute.Id}");
             }
 
             var viewType = type.AsType();
@@ -49,12 +46,11 @@ public static class ToolViewRegistration
             var metadata = new ToolViewContribution
             {
                 Id = attribute.Id,
+                Description = attribute.Description,
+                Keywords = attribute.Keywords,
                 Title = ResourceText.Get(attribute.ResourceType, attribute.TitleKey),
                 IconPath = attribute.Icon,
                 Order = attribute.Order,
-                Placement = attribute.Default,
-                AllowMove = attribute.AllowMove,
-                MainViewId = attribute.MainViewId,
                 ViewType = viewType
             };
             registry.RegisterShellContribution<ToolViewContribution>( _ => metadata);

@@ -18,13 +18,14 @@ public sealed class ToolBoxLayout : ILayout, ILayoutBinder
     }
 
     public Window CreateMainWindow(IContainerProvider provider) => provider.Resolve<ToolBoxWindow>();
-    public void Unbind(Window window) { }
+    public void Unbind(Window window) => ((ToolBoxWindow)window).Library.Disconnect();
     public void Bind(Window MainWindow, IContainerProvider Container)
     {
         var window = (ToolBoxWindow)MainWindow!;
         var collector = Container.Resolve<ShellContributionCollector>();
         window.Library.Connect(collector, Container, Container.Resolve<IEventAggregator>());
-
+        DigitalWorkstation.Core.Framework.Commands.WindowGestures.Bind(window, collector.GetCommands(window.Library.Open),
+            window.Library.GetActiveContext, "ToolBox");
         window.SetApplicationMenu(collector.GetMenuBarItems());
         foreach (var bubble in Container.Resolve<ShellContributionCatalog>().Get<Control>())
             window.Layers.Children.Add(bubble);

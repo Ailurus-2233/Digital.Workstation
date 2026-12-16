@@ -1,3 +1,4 @@
+using DigitalWorkstation.Workstation;
 using DigitalWorkstation.Core.Abstractions.Layout;
 using DigitalWorkstation.Core.Services.Layout;
 using DigitalWorkstation.Core.Abstractions.Contributions;
@@ -10,7 +11,7 @@ namespace DigitalWorkstation.Core.Framework.Layout;
 public static class ShellLayoutConfiguration
 {
     public static (ShellLayoutState State, PanelAlignment Alignment) Restore(
-        IReadOnlyList<ToolViewContribution> contributions, ShellLayoutDto? layout, MainContentState mainContent)
+        IReadOnlyList<WorkstationTool> contributions, ShellLayoutDto? layout, MainContentState mainContent)
     {
         var placements = layout?.Placements ?? [];
         bool HasPlacement(string id) => placements.TryGetValue(id, out var entry) &&

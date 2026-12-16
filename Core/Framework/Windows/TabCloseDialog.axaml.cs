@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace DigitalWorkstation.Workstation.Views;
+namespace DigitalWorkstation.Core.Framework.Windows;
 
 public enum TabCloseChoice { Cancel, Save, Discard }
 

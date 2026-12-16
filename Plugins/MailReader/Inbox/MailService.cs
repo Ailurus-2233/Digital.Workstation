@@ -26,7 +26,7 @@ public sealed partial class MailService : ObservableObject, IExtensionService
     private readonly INotifyService? _notifications;
     private readonly ICredentialStore _credentials;
     private readonly IEventAggregator _events;
-
+    private readonly IWorkspaceNavigation? _navigation;
     private readonly Func<ImapClient> _createClient;
     private readonly Func<Pop3Client> _createPop3Client;
     private readonly IMailCache? _cache;
@@ -47,9 +47,9 @@ public sealed partial class MailService : ObservableObject, IExtensionService
     private MailAccount _account;
 
     public MailService(ISettingsService settings, ICredentialStore credentials, IEventAggregator events, INetworkService network,
-        INotifyService notifications)
+        INotifyService notifications, IWorkspaceNavigation navigation)
         : this(settings, credentials, events, () => new ImapClient { Timeout = 30000 },
-            cache: new MailCache(MailCache.DefaultDirectory), automatic: true, network: network, notifications: notifications) { }
+            cache: new MailCache(MailCache.DefaultDirectory), automatic: true, network: network, notifications: notifications) { _navigation = navigation; }
 
     internal MailService(ISettingsService settings, ICredentialStore credentials, IEventAggregator events)
         : this(settings, credentials, events, () => new ImapClient { Timeout = 30000 },
@@ -158,7 +158,7 @@ public sealed partial class MailService : ObservableObject, IExtensionService
             MailboxOnline = false;
             Password = ""; Messages = []; SelectedMessage = null; CacheStatus = "";
             InboxFeedback = "";
-            _events.GetEvent<CloseMainDocumentsEvent>().Publish(MailMainView.ViewId);
+            _ = _navigation?.CloseDocumentsAsync(MailMainView.ViewId);
         }
         if (Dispatcher.UIThread.CheckAccess()) End(); else Dispatcher.UIThread.Post(End);
     }
@@ -181,7 +181,7 @@ public sealed partial class MailService : ObservableObject, IExtensionService
     private void ResetAccount(MailAccount account)
     {
         if (account.Key != _account.Key)
-            _events.GetEvent<CloseMainDocumentsEvent>().Publish(MailMainView.ViewId);
+            _ = _navigation?.CloseDocumentsAsync(MailMainView.ViewId);
         _account = account;
         _resetting = true;
         Password = "";

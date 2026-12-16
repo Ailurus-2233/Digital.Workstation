@@ -1,3 +1,5 @@
+using DigitalWorkstation.Core.Framework.Windows;
+using DigitalWorkstation.Core.Abstractions.Services;
 using DigitalWorkstation.Core.Abstractions.Layout;
 using DigitalWorkstation.Core.Services.Layout;
 using System.Collections.ObjectModel;
@@ -18,11 +20,11 @@ using DigitalWorkstation.Workstation.Views;
 
 namespace DigitalWorkstation.Workstation;
 
-public partial class MainWindowViewModel : ObservableObject
+public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuard, ILayoutNavigator
 {
     private readonly ShellContributionCollector _collector;
-    private readonly IContainerProvider _containerProvider;
-    private readonly IEventAggregator _eventAggregator;
+
+    private readonly WorkspaceNavigation _navigation;
     private readonly LayoutPersistence _persistence;
     private readonly EmptyStateView _homeContent;
     private readonly Dictionary<string, NavigationItemViewModel> _itemsById = new();
@@ -30,32 +32,30 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>
     ///     全部工具视图（含钉住项）的元数据索引；归属随拖拽变化，索引不变
     /// </summary>
-    private readonly Dictionary<string, ToolViewContribution> _contributionsById = new();
+    private readonly Dictionary<string, WorkstationTool> _contributionsById = new();
     private readonly Dictionary<string, PanelTabViewModel> _tabsById = new();
     /// <summary>
     ///     工具视图内容实例按 Id 单一缓存：跨 Bar 迁移时实例随 tab 走，
     ///     切换再切回不丢状态；缓存永不失效，寿命 = 应用寿命
     /// </summary>
-    private readonly Dictionary<string, object> _toolViewContents = new();
+
     private bool _contributionsLoaded;
-    private IReadOnlyList<ToolViewContribution> _toolViews = [];
+    private IReadOnlyList<WorkstationTool> _toolViews = [];
 
     public MainWindowViewModel(ShellContributionCollector collector, IContainerProvider containerProvider,
         IEventAggregator eventAggregator, LayoutPersistence persistence)
     {
         _collector = collector;
-        _containerProvider = containerProvider;
-        _eventAggregator = eventAggregator;
+
+        _navigation = containerProvider.Resolve<WorkspaceNavigation>();
+        _navigation.Bind(this);
         _persistence = persistence;
-        eventAggregator.GetEvent<OpenMainViewEvent>().Subscribe(OpenMainView);
-        eventAggregator.GetEvent<OpenMainDocumentEvent>().Subscribe(OpenMainDocument);
-        eventAggregator.GetEvent<CloseMainDocumentsEvent>().Subscribe(CloseMainDocuments);
         eventAggregator.GetEvent<ReturnHomeEvent>().Subscribe(ReturnHome);
         eventAggregator.GetEvent<TogglePanelVisibilityEvent>().Subscribe(TogglePanel);
         eventAggregator.GetEvent<SetPanelAlignmentEvent>().Subscribe(SetPanelAlignment);
         eventAggregator.GetEvent<ResetLayoutEvent>().Subscribe(ResetLayout);
         // 拖拽会话期间临时显露隐藏面板，作为「向隐藏面板拖入」的投放区
-        ToolViewDragSession.ActiveChanged += active => IsToolViewDragActive = active;
+        ToolViewDragSession.ActiveChanged += OnDragChanged;
         _homeContent = containerProvider.Resolve<EmptyStateView>();
     }
 
@@ -164,6 +164,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>
     ///     ActivityBar 底部"设置"入口按钮的标题（工具提示）
     /// </summary>
+    public bool HasSettings => _mainViewsById.ContainsKey(WellKnownViews.Settings);
     public string SettingsTitle => WorkstationResources.SettingsNavigationTitle;
 
     /// <summary>
@@ -190,10 +191,11 @@ public partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        _toolViews = _collector.GetToolViews();
+        _toolViews = _collector.GetToolViews().Select(tool => new WorkstationTool(tool)).ToArray();
         foreach (var mainView in _collector.GetMainViews())
         {
             _mainViewsById[mainView.Id] = mainView;
+        OnPropertyChanged(nameof(HasSettings));
         }
         LoadToolViews(_persistence.Load());
         foreach (var menu in _collector.GetMenuBarItems())
@@ -204,7 +206,7 @@ public partial class MainWindowViewModel : ObservableObject
         {
             StatusBarItems.Add(new StatusBarItemViewModel(item));
         }
-        Commands = _collector.GetCommands();
+        Commands = _collector.GetCommands(OpenFeature);
         _contributionsLoaded = true;
     }
 
@@ -234,13 +236,43 @@ public partial class MainWindowViewModel : ObservableObject
 
     /// <summary>
     ///     ActivityBar 底部"设置"入口：纯导航（非工具视图），
-    ///     发布 OpenMainViewEvent 打开设置页主视图
+    ///     调用 IWorkspaceNavigation.OpenAsync 打开设置页主视图
     /// </summary>
     [RelayCommand]
     private void OpenSettings()
     {
-        _eventAggregator.GetEvent<OpenMainViewEvent>().Publish(WellKnownViews.Settings);
+        _ = _navigation.OpenAsync(WellKnownViews.Settings);
     }
+
+    internal (string? Feature, string? View) GetActiveContext()
+    {
+        var id = ActiveMainTab?.ViewId;
+        return id == null ? (State.SelectedActivity, State.SelectedActivity) : (_mainViewsById[id].FeatureId, id);
+    }
+
+    private void OpenFeature(string id)
+    {
+        var next = State;
+        if (next.AuxiliaryPanel.Tabs.Contains(id))
+            next = (next.AuxiliaryPanel.Visible ? next : next.ToggleAuxiliaryPanel()).ActivateAuxTab(id);
+        else if (next.BottomPanel.Tabs.Contains(id))
+            next = (next.BottomPanel.Visible ? next : next.ToggleBottomPanel()).ActivateBottomTab(id);
+        else if (next.SelectedActivity != id || !next.SideBar.Visible)
+            next = next.SelectActivity(id);
+        ApplyLayout(next);
+        var detail = _mainViewsById.Values.FirstOrDefault(v => v.FeatureId == id && v.IsDefaultDetail);
+        if (detail != null) OpenMainView(detail.Id);
+    }
+
+    internal void Disconnect()
+    {
+        ActiveMainTab = null;
+        MainTabs.Clear();
+
+        ToolViewDragSession.ActiveChanged -= OnDragChanged;
+    }
+
+    private void OnDragChanged(bool active) => IsToolViewDragActive = active;
 
     private void ReturnHome()
     {
@@ -250,29 +282,20 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>
     ///     工具视图内容实例的统一入口：同一 Id 全应用单实例缓存，跨 Bar 迁移时实例随 tab 走
     /// </summary>
-    private object ContentFor(string id)
-    {
-        if (!_toolViewContents.TryGetValue(id, out var content))
-        {
-            var tool = _contributionsById[id];
-            content = _containerProvider.Resolve(tool.ViewType);
-            if (content is Control control && tool.MainViewId is { } target && _mainViewsById.TryGetValue(target, out var mainView))
-            {
-                var link = new Button { Content = mainView.Title, Margin = new Avalonia.Thickness(8, 6) };
-                link.Click += (_, _) => OpenMainView(target);
-                DockPanel.SetDock(link, Dock.Top);
-                content = new DockPanel { Children = { link, control } };
-            }
-            _toolViewContents[id] = content;
-        }
+    private object ContentFor(string id) => _navigation.Resolve(id, _contributionsById[id].ViewType);
 
-        return content;
-    }
     private void OpenMainView(string viewId) => OpenTab(viewId, null);
 
-    private void OpenMainDocument(MainDocument document) => OpenTab(document.ViewId, document);
+    public Task<WorkspaceNavigationResult> PresentAsync(string viewId, DocumentRequest? document, Func<bool> current)
+    {
+        if (!current()) return Task.FromResult(WorkspaceNavigationResult.Cancelled);
+        if (!_mainViewsById.ContainsKey(viewId)) return Task.FromResult(WorkspaceNavigationResult.NotFound);
+        var existing = _navigation.Contains(viewId, document?.DocumentId);
+        OpenTab(viewId, document);
+        return Task.FromResult(existing ? WorkspaceNavigationResult.Activated : WorkspaceNavigationResult.Opened);
+    }
 
-    private void OpenTab(string viewId, MainDocument? document)
+    private void OpenTab(string viewId, DocumentRequest? document)
     {
         if (!_mainViewsById.TryGetValue(viewId, out var contribution))
         {
@@ -282,8 +305,7 @@ public partial class MainWindowViewModel : ObservableObject
         var tab = MainTabs.FirstOrDefault(item => item.ViewId == viewId && item.DocumentId == document?.DocumentId);
         if (tab is null)
         {
-            var content = _containerProvider.Resolve(contribution.ViewType);
-            if (document is not null && content is Control page) page.DataContext = document.Model;
+            var content = _navigation.Resolve(viewId, contribution.ViewType, document);
             tab = new MainTab(viewId, document?.DocumentId, document?.Title ?? contribution.Title, content);
             tab.ContextMenu.Opening += (_, _) => tab.ContextMenu.ItemsSource = BuildTabMenu(tab);
             MainTabs.Add(tab);
@@ -329,7 +351,9 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private Task CloseAllTabsAsync() => CloseTabsAsync(MainTabs.ToArray());
 
-    private async Task CloseTabsAsync(IReadOnlyList<MainTab> targets, MainTab? keep = null)
+    public Task<bool> ConfirmExitAsync() => CloseTabsAsync(MainTabs.ToArray(), checkOnly: true);
+
+    private async Task<bool> CloseTabsAsync(IReadOnlyList<MainTab> targets, MainTab? keep = null, bool checkOnly = false)
     {
         await _tabCloseGate.WaitAsync();
         try
@@ -338,13 +362,15 @@ public partial class MainWindowViewModel : ObservableObject
             var discarded = new Dictionary<MainTab, (IEditableTab Editor, long Version)>();
             while (true)
             {
-                if (keep is not null && !MainTabs.Contains(keep)) return;
+                if (keep is not null && !MainTabs.Contains(keep)) return false;
                 var tab = targets.FirstOrDefault(NeedsDecision);
                 if (tab is null) break;
-                if (!await ResolveDraftAsync(tab, discarded)) return;
+                if (!await ResolveDraftAsync(tab, discarded)) return false;
             }
+            if (checkOnly) return MainTabs.SequenceEqual(targets);
             if (keep is not null) ActiveMainTab = keep;
             foreach (var tab in targets) RemoveMainTab(tab);
+            return true;
 
             bool NeedsDecision(MainTab tab)
             {
@@ -403,15 +429,13 @@ public partial class MainWindowViewModel : ObservableObject
         if (ActiveMainTab == tab)
             ActiveMainTab = index > 0 ? MainTabs[index - 1] : MainTabs.ElementAtOrDefault(1);
         MainTabs.RemoveAt(index);
+        _navigation.Release(tab.ViewId, tab.DocumentId);
     }
 
-    private async void CloseMainDocuments(string viewId)
+    public async Task<bool> CloseDocumentsAsync(string viewId)
     {
         var documents = MainTabs.Where(tab => tab.ViewId == viewId && tab.DocumentId is not null).ToArray();
-        // 失效的只读文档（如旧账户邮件）即使另一个关闭弹窗正在等待，也应立即释放。
-        foreach (var tab in documents)
-            if (tab.Editor is null) RemoveMainTab(tab);
-        await CloseTabsAsync(documents.Where(tab => tab.Editor is not null).ToArray());
+        return await CloseTabsAsync(documents);
     }
     /// <summary>
     ///     点击 AuxiliaryPanel tab：面板收起时 ShellLayoutState 拒绝（状态不变，本方法直接返回）
@@ -536,9 +560,9 @@ public partial class MainWindowViewModel : ObservableObject
     {
         object? Content(string? id) =>
             id is not null && _contributionsById.ContainsKey(id) ? ContentFor(id) : null;
-        var side = Content(next.SideBar.ContentFor);
-        var auxiliary = Content(next.AuxiliaryPanel.ActiveTab);
-        var bottom = Content(next.BottomPanel.ActiveTab);
+        var side = next.SideBar.Visible ? Content(next.SideBar.ContentFor) : null;
+        var auxiliary = next.AuxiliaryPanel.Visible ? Content(next.AuxiliaryPanel.ActiveTab) : null;
+        var bottom = next.BottomPanel.Visible ? Content(next.BottomPanel.ActiveTab) : null;
         if ((side is not null && (ReferenceEquals(side, auxiliary) || ReferenceEquals(side, bottom))) ||
             (auxiliary is not null && ReferenceEquals(auxiliary, bottom)))
             throw new InvalidOperationException("A tool view cannot occupy multiple layout hosts.");

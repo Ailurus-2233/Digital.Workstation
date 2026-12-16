@@ -6,7 +6,8 @@ using DigitalWorkstation.MailReader.Resources;
 namespace DigitalWorkstation.MailReader.Inbox;
 
 [ToolView("mail-reader.inbox", typeof(MailResources), nameof(MailResources.PluginName),
-    Default = ToolViewPlacement.ActivityBar, Order = 10,
+    Description = "浏览收件箱，在列表旁阅读邮件正文", Keywords = "邮件 邮箱 收信 email inbox",
+    Order = 10,
     Icon = "M2 4h20v16H2V4m2 2v1l8 5 8-5V6l-8 5-8-5m0 3v9h16V9l-8 5-8-5")]
 public partial class MailListView : UserControl
 {

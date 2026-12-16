@@ -86,4 +86,7 @@
   <data name="InterfacePaletteName" xml:space="preserve"><value>界面配色</value></data>
   <data name="InterfaceFontName" xml:space="preserve"><value>界面字体</value></data>
   <data name="SystemDefaultFont" xml:space="preserve"><value>系统默认</value></data>
+<data name="SaveChanges"><value>保存</value></data>
+<data name="DiscardChanges"><value>放弃修改</value></data>
+<data name="CancelClose"><value>取消</value></data>
 </root>

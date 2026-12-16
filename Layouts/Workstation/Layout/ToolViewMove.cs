@@ -1,3 +1,4 @@
+using DigitalWorkstation.Workstation;
 using DigitalWorkstation.Core.Abstractions.Contributions;
 
 namespace DigitalWorkstation.Core.Framework.Layout;
