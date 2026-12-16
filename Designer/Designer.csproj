@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPublishable>false</IsPublishable>
+    <GenerateDependencyFile>true</GenerateDependencyFile>
+    <OutputPath>$(MSBuildThisFileDirectory)..\Output\Designer\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+
+  <!-- 预览器从普通项目引用解析 AXAML 类型，不经过 Launcher 的动态发现。 -->
+  <ItemGroup>
+    <ProjectReference Include="..\Core\Framework\Framework.csproj;..\Layouts\*\*.csproj;..\Modules\*\*.csproj;..\Plugins\**\*.csproj"
+                      Exclude="..\Plugins\**\obj\**;..\Plugins\**\bin\**" Private="true" />
+    <None Include="..\Core\UIPackage\palettes.json" Link="palettes.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

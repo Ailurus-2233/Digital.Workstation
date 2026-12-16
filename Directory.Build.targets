@@ -2,6 +2,6 @@
     <Import Project="$(MSBuildThisFileDirectory)Build\Base.targets"
             Condition=" '$(MSBuildProjectDirectory)' != '' "/>
     <Import Project="$(MSBuildThisFileDirectory)Build\ManageDlls.targets"
-            Condition=" '$(MSBuildProjectDirectory)' != '' and !$(MSBuildProjectDirectory.Contains('\UnitTest\')) " />
+            Condition=" '$(MSBuildProjectDirectory)' != '' and '$(MSBuildProjectName)' != 'Designer' and !$(MSBuildProjectDirectory.Contains('\UnitTest\')) " />
     <Import Project="$(MSBuildThisFileDirectory)Build\Plugins.targets" Condition="'$(_InPlugins)' == 'true'" />
 </Project>

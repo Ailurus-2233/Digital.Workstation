@@ -111,6 +111,12 @@ Windows 用户也可以在关闭程序后编辑 `%AppData%\Digital.Workstation\s
 
 Launcher 自动为 Plugins/**/*.csproj 建立只参与构建的项目引用，因此 dotnet run 或 IDE 启动 Launcher 时也会构建插件；这些引用不把插件作为宿主的编译引用或运行时依赖。Release 也可单独执行 dotnet build Launcher/Launcher.csproj -c Release，再启动 Output/Release/Launcher.exe。
 
+### AXAML 设计预览
+
+先构建与 IDE 当前配置一致的解决方案。Visual Studio 和 Rider 的 Avalonia 预览器使用 `Designer` 作为桌面预览项目，F5 运行工作站仍选 `Launcher`。如果预览器没有自动选中项目，请在预览器的项目选择器中选择 `Designer`。新增模块或插件后重新构建预览项目。
+
+预览程序集按配置平铺在 `Output/Designer/Debug/` 或 `Output/Designer/Release/`，与工作站运行目录分开。Designer 使用内置配色和系统字体，不启动业务服务。依赖运行时数据的区域可能为空。如果构建提示预览 DLL 被占用，关闭对应的预览页，重新构建后再打开。
+
 ## 输出目录（Output/）说明
 
 Build/Base.props 统一将输出写入解决方案根目录的 Output/$(Configuration)/；从解决方案或单独的 .csproj 构建都使用此路径。旧版本构建留在项目目录内的 Output/ 可直接删除。

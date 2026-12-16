@@ -23,7 +23,7 @@ public partial class NotificationBubble : UserControl
     private bool _closing;
     private bool _attached;
 
-    public NotificationBubble() : this(IoC.Provider.Resolve<NotifyService>()) { }
+    public NotificationBubble() : this(Design.IsDesignMode ? new NotifyService() : IoC.Provider.Resolve<NotifyService>()) { }
 
     public NotificationBubble(NotifyService service)
     {

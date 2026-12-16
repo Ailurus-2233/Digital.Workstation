@@ -36,4 +36,5 @@
     <File Path="README.md" />
   </Folder>
   <Project Path="Launcher/Launcher.csproj" />
+  <Project Path="Designer/Designer.csproj" />
 </Solution>
