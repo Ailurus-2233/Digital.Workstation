@@ -37,8 +37,8 @@ public sealed record Node(Subscription Source, string Key, string Name, NodeStat
 internal sealed class Engine : IDisposable
 {
     private readonly HttpClient api = new(new HttpClientHandler { UseProxy = false });
-    private readonly Process process;
-    internal bool Alive => !process.HasExited;
+    private readonly MihomoProcess process;
+    internal bool Alive => !process.Child.HasExited;
 
     internal Engine(string directory, Preferences settings, string executable)
     {
@@ -61,9 +61,9 @@ internal sealed class Engine : IDisposable
         var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true,
             WorkingDirectory = directory, ArgumentList = { "-d", directory, "-f", path } };
         socket.Stop();
-        process = Process.Start(start) ?? throw new IOException(ClashResources.StartFailed);
         api.BaseAddress = new Uri($"http://127.0.0.1:{controller}/");
         api.DefaultRequestHeaders.Authorization = new("Bearer", secret);
+        process = new MihomoProcess(start);
     }
 
     internal async Task<List<Node>> ReadAsync(Preferences config, CancellationToken token)
@@ -130,8 +130,7 @@ internal sealed class Engine : IDisposable
 
     public void Dispose()
     {
-        api.Dispose();
-        try { if (!process.HasExited) { process.Kill(true); process.WaitForExit(); } }
+        try { api.Dispose(); }
         finally { process.Dispose(); }
     }
 }

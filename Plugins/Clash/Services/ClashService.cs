@@ -24,6 +24,8 @@ public sealed class ClashService : IExtensionService
     private readonly SemaphoreSlim operationGate = new(1, 1);
     private readonly HttpClient download = new(new HttpClientHandler { UseProxy = false }) { MaxResponseContentBufferSize = 16 * 1024 * 1024 };
     private readonly MihomoInstaller installer = new();
+    private readonly object engineGate = new();
+    private bool stopping;
     private Engine? engine;
     private string SettingsPath => Path.Combine(directory, "settings.json");
     public Preferences Settings { get; private set; } = new();
@@ -38,7 +40,7 @@ public sealed class ClashService : IExtensionService
     };
     internal ClashOperation Operation { get; private set; }
     public bool Busy => Operation != ClashOperation.Idle;
-    public bool Listening => Settings.Enabled && engine?.Alive == true;
+    public bool Listening => Settings.Enabled && ActiveEngine != null;
     public event Action? Changed;
 
     private readonly ISettingsService? hostSettings;
@@ -68,7 +70,8 @@ public sealed class ClashService : IExtensionService
 
     async Task IExtensionService.StopAsync(CancellationToken cancellationToken)
     {
-        await Dispatcher.UIThread.InvokeAsync(Stop);
+        if (!StopCore() || (events == null && settingsTimer == null)) return;
+        await Dispatcher.UIThread.InvokeAsync(DetachSettings, DispatcherPriority.Normal, cancellationToken);
     }
 
     public void Start() => _ = Run(async () =>
@@ -110,7 +113,7 @@ public sealed class ClashService : IExtensionService
                 await Run(async () =>
                 {
                     var next = ReadHostSettings();
-                    if (next != Settings || (Settings.Sources.Length > 0 && engine?.Alive != true)) await Change(next);
+                    if (next != Settings || (Settings.Sources.Length > 0 && ActiveEngine == null)) await Change(next);
                 });
             };
         }
@@ -120,11 +123,30 @@ public sealed class ClashService : IExtensionService
 
     public void Stop()
     {
+        if (StopCore()) DetachSettings();
+    }
+
+    // 服务停止可能发生在 UI 消息循环结束后，内核回收不能依赖调度器。
+    private bool StopCore()
+    {
+        lock (engineGate)
+        {
+            if (stopping) return false;
+            stopping = true;
+        }
+        try { lifetime.Cancel(); }
+        finally
+        {
+            try { CloseEngine(); }
+            finally { download.Dispose(); }
+        }
+        return true;
+    }
+
+    private void DetachSettings()
+    {
         settingsTimer?.Stop();
         events?.GetEvent<SettingChangedEvent>().Unsubscribe(SettingChanged);
-        lifetime.Cancel();
-        CloseEngine();
-        download.Dispose();
     }
 
     public Task Run(Func<Task> action) => Run(action, ClashOperation.Other);
@@ -186,7 +208,24 @@ public sealed class ClashService : IExtensionService
         Settings = settings;
     }
 
-    private void CloseEngine() { engine?.Dispose(); engine = null; }
+    private Engine? ActiveEngine
+    {
+        get
+        {
+            lock (engineGate)
+                return !stopping && engine?.Alive == true ? engine : null;
+        }
+    }
+
+    private void CloseEngine()
+    {
+        lock (engineGate)
+        {
+            var current = engine;
+            engine = null;
+            current?.Dispose();
+        }
+    }
 
     private async Task Reload(Preferences settings)
     {
@@ -204,14 +243,19 @@ public sealed class ClashService : IExtensionService
                 throw new InvalidOperationException(ClashResources.DownloadFirst);
             var executable = File.Exists(CorePath) && !File.Exists(CorePath + ".sha256")
                 ? CorePath : await installer.ResolveAsync(coreFolder, lifetime.Token);
-            lifetime.Token.ThrowIfCancellationRequested();
-            engine = new Engine(directory, settings, executable);
-            var nodes = await engine.ReadAsync(settings, lifetime.Token);
+            Engine current;
+            lock (engineGate)
+            {
+                if (stopping) throw new OperationCanceledException(lifetime.Token);
+                lifetime.Token.ThrowIfCancellationRequested();
+                current = engine = new Engine(directory, settings, executable);
+            }
+            var nodes = await current.ReadAsync(settings, lifetime.Token);
             bool selectionRemoved = settings.Selected != null && !nodes.Any(n => n.Key == settings.Selected);
             if (settings.Selected != null && !selectionRemoved)
             {
-                await engine.SelectAsync(settings.Selected, lifetime.Token);
-                if (settings.Enabled) await OpenPort(settings.Port);
+                await current.SelectAsync(settings.Selected, lifetime.Token);
+                if (settings.Enabled) await OpenPort(current, settings.Port);
             }
             else
             {
@@ -228,10 +272,10 @@ public sealed class ClashService : IExtensionService
         catch { CloseEngine(); throw; }
     }
 
-    private async Task OpenPort(int port)
+    private async Task OpenPort(Engine current, int port)
     {
         using (var probe = new TcpListener(IPAddress.Loopback, port)) { probe.ExclusiveAddressUse = true; probe.Start(); }
-        await engine!.ListenAsync(port, lifetime.Token);
+        await current.ListenAsync(port, lifetime.Token);
     }
 
     internal async Task Configure(int port)
@@ -258,7 +302,7 @@ public sealed class ClashService : IExtensionService
             await Reload(previous);
             throw;
         }
-        if (replacing || engine?.Alive != true) await Reload(previous with { CoreRemoved = false });
+        if (replacing || ActiveEngine == null) await Reload(previous with { CoreRemoved = false });
     }
 
     internal void DeleteCore()
@@ -328,25 +372,26 @@ public sealed class ClashService : IExtensionService
     {
         if (!Nodes.Any(current => current.Key == node.Key))
             throw new InvalidOperationException(ClashResources.NodeRemoved);
-        if (engine?.Alive != true) throw new InvalidOperationException(ClashResources.LoadFirst);
-        await engine.SelectAsync(node.Key, lifetime.Token);
+        var current = ActiveEngine ?? throw new InvalidOperationException(ClashResources.LoadFirst);
+        await current.SelectAsync(node.Key, lifetime.Token);
         Save(Settings with { Selected = node.Key });
     }
 
     public async Task Toggle()
     {
         if (Settings.Selected == null) throw new InvalidOperationException(ClashResources.SelectFirst);
-        if (engine?.Alive != true) { await Reload(Settings with { Enabled = true }); return; }
+        var current = ActiveEngine;
+        if (current == null) { await Reload(Settings with { Enabled = true }); return; }
         var previous = Settings;
         try
         {
-            if (previous.Enabled) await engine.ListenAsync(0, lifetime.Token);
-            else await OpenPort(previous.Port);
+            if (previous.Enabled) await current.ListenAsync(0, lifetime.Token);
+            else await OpenPort(current, previous.Port);
             Save(previous with { Enabled = !previous.Enabled });
         }
         catch when (!lifetime.IsCancellationRequested)
         {
-            try { await engine.ListenAsync(previous.Enabled ? previous.Port : 0, lifetime.Token); }
+            try { await current.ListenAsync(previous.Enabled ? previous.Port : 0, lifetime.Token); }
             catch { CloseEngine(); }
             throw;
         }
@@ -354,11 +399,11 @@ public sealed class ClashService : IExtensionService
 
     public async Task Measure()
     {
-        if (engine?.Alive != true) throw new InvalidOperationException(ClashResources.LoadFirst);
+        var current = ActiveEngine ?? throw new InvalidOperationException(ClashResources.LoadFirst);
         var snapshot = Nodes.ToArray();
         for (int index = 0; index < snapshot.Length; index += 6)
         {
-            var results = await Task.WhenAll(snapshot.Skip(index).Take(6).Select(n => engine.MeasureAsync(n, delayTarget, lifetime.Token)));
+            var results = await Task.WhenAll(snapshot.Skip(index).Take(6).Select(n => current.MeasureAsync(n, delayTarget, lifetime.Token)));
             for (int i = 0; i < results.Length; i++) Nodes[index+i] = results[i];
             Changed?.Invoke();
         }
