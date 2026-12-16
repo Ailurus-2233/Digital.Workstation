@@ -17,13 +17,14 @@
 	- Abstractions：抽象层（如窗口管理 IWindowManager）
 	- Common：通用基础设施（IoC 容器桥接、Logger、Events 共享事件契约与负载）
 	- Services：基础服务实现（窗口管理、配置持久化、设置、插件发现与启动选择）
-	- Framework：基础框架与启动编排（FrameworkApplication、Shell 布局、贡献扫描、MVVM 自动定位）
+	- Framework：基础框架与启动编排（FrameworkApplication、导航、贡献扫描、MVVM 自动定位）
 	- UIPackage：UI 资源包（聚合 Semi、Ursa 等第三方主题为统一的应用主题 WorkstationTheme）
 - layouts/
 	- Workstation 提供五区布局和主标签页，是默认主窗口。
-	- ToolBox 提供卡片首页、可收起的工具栏和工具工作区。两个项目各自拥有 Application 和主窗口，共用模块与插件服务。
+	- ToolBox 提供卡片首页、可收起的工具栏和工具工作区。两个布局共用 Host，分别创建主窗口。
 - Modules/
-	- DashBoard：启动台（DashBoardWindow 进度窗）：显示核心服务初始化与逐模块加载进度（模块名 + i/N），模块失败时提供"继续（跳过）/退出"；另向状态栏贡献"启动台"条目
+    - Settings 提供设置页，NotifyPanel 提供通知中心和浮层。
+- Host 持有唯一的 Application、启动台和内置扩展清单。
 
 - Plugins/
 	- [Clash](Plugins/Clash/) 提供本地代理。订阅侧栏和节点列表在 `Views/`，端口与内核设置面板在 `Settings/`，界面状态和命令在 `ViewModels/`，代理服务和内核管理在 `Services/`，中英文文案在 `Resources/`。
@@ -42,23 +43,13 @@ C# 文件的命名空间由项目的 `RootNamespace` 加上文件所在的相对
 - Directory.Build.props / Directory.Build.targets：对整个解决方案生效的构建配置入口
 - Digital.Workstation.slnx：解决方案文件
 
-## 启动与模块加载流程（概览）
+## 启动流程
 
-1. 入口：Launcher/Program.cs → Launcher.Initialize() / Launcher.Run(args)
-2. 启动器：Launcher/AssemblyLoader.cs
-	 - Release 下会预加载关键 DLL，并注册 AssemblyResolve，按目录（core / libraries / modules / runtimes）动态解析依赖
-	 - Debug 使用平铺输出，依赖由默认加载流程解析。
-3. `Launcher.BuildAvaloniaApp()` 读取 `launcher.layout`。框架从布局目录的 DLL 元数据发现 `IMainWindowLayout` 实现，并加载选中的入口。已有的 Application 保留自己的启动流程，普通布局类由框架调用 `CreateMainWindow()`。
-4. 框架层：Core/Framework/FrameworkApplication<TWindow>
-	 - 初始化 IoC（DryIoc/Prism 容器桥接）
-	 - 注册 IWindowManager（FrameworkWindowManager）
-	 - 配置 ViewModelLocator：按 Views ↔ ViewModels 的命名/目录约定自动绑定
-	 - 抑制 Prism 同步 InitializeModules 一次性加载，模块改由启动序列逐模块异步加载（[ADR-0004](https://github.com/Ailurus-2233/Digital.Workstation/blob/main/docs/adr/0004-startup-sequence.md)）
-5. 启动序列（OnFrameworkInitializationCompleted，[ADR-0004](https://github.com/Ailurus-2233/Digital.Workstation/blob/main/docs/adr/0004-startup-sequence.md)）
-	 - 初始化核心服务：登记主窗口、显示启动台（DashBoardWindow）、校验模块目录
-	 - 逐模块异步加载：逐模块发布 StartupProgressEvent（阶段名 + 模块名 + i/N）；单模块失败时发布 ModuleLoadFailedEvent，启动台显示错误并经 StartupFailureActionEvent 回报"继续（跳过该模块）/退出"决策
-	 - 就绪：启动台自动关闭，MainWindow 设为桌面生命周期主窗口并显示，无需手动操作
-6. 两个 Application 均注册 DashBoardModule、SettingsModule 和 NotifyPanelModule。框架统一发现插件。
+1. Launcher 注册程序集解析器，启动 Host 的 WorkstationApplication。
+2. Host 显示启动台，根据元数据选择布局，检查构建时生成的清单。模块缺失时可继续或退出。
+3. StartupCoordinator 依次准备模块、插件。每项完成注册、初始化、服务启动和贡献校验后才处理下一项。
+4. 当前布局创建窗口并绑定贡献，框架发布一次 Ready。启动台完成过渡后显示主窗口。
+5. 退出或重启先检查未保存内容。取消会保留工作区，确认后逆序停止扩展服务并保存配置。
 
 ## 切换主窗口布局
 
@@ -75,28 +66,11 @@ C# 文件的命名空间由项目的 `RootNamespace` 加上文件所在的相对
 - `settings.json` 的 `appearance.palette` 只保存所选方案的 `id`。改名、改色可保留原 ID。若删除当前方案，应用优先显示孔雀青，其次取文件中第一套有效方案。
 - 运行中保存的文件通过校验后才会替换当前配色。若正在编辑的文件不完整或有无效条目，窗口保留上次有效配色，修正并再次保存即可。启动时，单项缺字段、颜色无效或 ID 重复时，应用跳过该项（重复时保留第一项）。若无法创建或读取配置文件、JSON 语法错误或整份文件没有有效方案，则使用随程序内置的四套方案，已有文件会保留。用终端启动可看到错误位置或原因。
 
-### 投放新的布局 DLL
+### 新增布局
 
-1. 在 .NET 10 类库中引用与宿主匹配的 Core/Framework。导出一个公开、非抽象、有公共无参构造函数的 `IMainWindowLayout` 实现。每个 DLL 只提供一个布局入口。例如：
+在 Layouts 下添加类库，声明唯一的 ExtensionId。公开一个具有公共无参构造函数的 ILayout 实现，使用相同 Id 标记 LayoutAttribute。通过 RegisterServices 登记服务，CreateMainWindow 创建窗口，ILayoutBinder 负责绑定和解绑。可参考 [ToolBox](Layouts/ToolBox/ToolBoxLayout.cs)。
 
-   ```csharp
-   using Avalonia.Controls;
-   using DigitalWorkstation.Core.Framework.Layout;
-
-   public sealed class MyLayout : IMainWindowLayout
-   {
-       public Window CreateMainWindow() => new Window { Title = "我的工具" };
-   }
-   ```
-
-2. Debug 时将可信的布局 DLL 与 Launcher 放在同一目录。Release 时放入启动器旁的小写 `layouts/`。两种配置都只发现对应目录顶层的布局 DLL。宿主未提供的托管依赖可以与布局 DLL 一同部署。
-3. 展开主窗口布局下拉框。新布局默认显示程序集简名，如 `MyLayout`。以 `DigitalWorkstation.` 开头的名称会去掉此前缀，已有的 `Workstation` 和 `ToolBox` 配置继续有效。
-
-升级 Release 时，将已有布局移入 `layouts/`。如果启动器根目录还留有同一程序集的副本，.NET 可能优先载入根目录的版本。
-
-简单布局由框架显示其返回的窗口。需要工作站的 Prism 模块、插件和设置页时，可像 ToolBox 一样继承 `FrameworkApplication<TWindow>`。扫描只读取元数据，无须登记枚举、修改 Launcher 或执行未选布局的代码。
-
-Windows 用户也可以在关闭程序后编辑 `%AppData%\Digital.Workstation\settings.json` 中的 `"launcher.layout"`，填入布局标识并保留其他键。已选布局被移除时，优先使用 Workstation，其次使用按标识排序的第一个可用布局。标识冲突的布局不列入选项，没有可用布局时会报告启动错误。
+布局按实际 Id 分目录保存 window.json。Workstation 在同一目录保存 layout.json。旧文件首次迁移时保留备份。
 
 ## 构建与运行
 
@@ -109,7 +83,7 @@ Windows 用户也可以在关闭程序后编辑 `%AppData%\Digital.Workstation\s
 - Release 构建（生成可分发的目录结构）：
 	- dotnet build Digital.Workstation.slnx -c Release
 
-Launcher 自动为 Plugins/**/*.csproj 建立只参与构建的项目引用，因此 dotnet run 或 IDE 启动 Launcher 时也会构建插件；这些引用不把插件作为宿主的编译引用或运行时依赖。Release 也可单独执行 dotnet build Launcher/Launcher.csproj -c Release，再启动 Output/Release/Launcher.exe。
+Launcher 自动为 Plugins/**/*.csproj 建立只参与构建的项目引用，因此 dotnet run 或 IDE 启动 Launcher 时也会构建插件；这些引用不把插件作为宿主的编译引用或运行时依赖。Release 也可单独执行 dotnet build Launcher/Launcher.csproj -c Release，再启动 Output/Release/DigitalWorkstation.exe。
 
 ### AXAML 设计预览
 
@@ -117,37 +91,28 @@ Launcher 自动为 Plugins/**/*.csproj 建立只参与构建的项目引用，�
 
 预览程序集按配置平铺在 `Output/Designer/Debug/` 或 `Output/Designer/Release/`，与工作站运行目录分开。Designer 使用内置配色和系统字体，不启动业务服务。依赖运行时数据的区域可能为空。如果构建提示预览 DLL 被占用，关闭对应的预览页，重新构建后再打开。
 
-## 输出目录（Output/）说明
+## 输出目录
 
-Build/Base.props 统一将输出写入解决方案根目录的 Output/$(Configuration)/；从解决方案或单独的 .csproj 构建都使用此路径。旧版本构建留在项目目录内的 Output/ 可直接删除。
+Debug 和 Release 使用相同结构。运行目录位于 Output 下的对应配置目录。
 
-- Output/Debug/
-	- Workstation、ToolBox 和自行安装的布局 DLL 与 Launcher 平铺在本目录。
-	- 宿主、模块、插件和依赖 DLL 平铺，插件发现仅扫描程序根目录的 DLL，并通过插件加载上下文解析私有依赖；同名多版本依赖隔离在 Release 验证
-- Output/Release/
-	- layouts/ 包含 Workstation、ToolBox 和自行安装的布局 DLL。
-	- Launcher.exe / Launcher.dll：启动器输出通常在该目录根部
-	- core/：Core 项目输出（DigitalWorkstation.Core.*）
-	- modules/：Modules 项目输出（DigitalWorkstation.*）
-	- plugins/<项目名>/：每个插件自己的入口 DLL、.deps.json、私有依赖 DLL、资源与 runtimes/ 资产
-	- libraries/：宿主 NuGet 依赖按“包名前缀”归类复制（例：Serilog/*）
-	- runtimes/：保留 linux-x64 / osx / win-x64，其余运行时目录会被移除
+- 根目录包含 DigitalWorkstation.exe、DigitalWorkstation.dll、DigitalWorkstation.Host.dll 和 DigitalWorkstation.runtimeconfig.json。
+- core 保存框架程序集，libraries 保存共享依赖及各平台原生库。
+- layouts 保存布局，modules 保存内置模块。
+- plugins 下每个插件使用独立目录，保留依赖清单及私有库。
+- Designer 单独平铺在 Output/Designer 下，不随运行目录分发。
 
-说明：Release 下 Build/ManageDlls.targets 只归档和清理宿主项目的依赖。Plugins 项目保留 SDK 生成的私有依赖布局，由独立加载上下文解析；Build/Plugins.targets 按 Build/PluginSharedAssemblies.txt 排除宿主共享框架及其 native 资产的重复复制。插件共用宿主的 .NET 运行时与共享契约，私有依赖从自身目录加载。
+## 新增模块
 
-## 如何新增模块（最小步骤）
-
-1. 在 Modules/ 下新增一个工程（建议引用 Core/Framework 与必要的 Core/* 项目）。
-2. 实现 Prism 的 IModule（RegisterTypes / OnInitialized）。
-3. 在需要该模块的 Application 的 `ConfigureModuleCatalog` 中调用 `AddModule<YourModule>()`。两个布局都需要的模块在两处注册。
-4. dotnet build -c Debug 或 Release 验证模块加载。
+1. 在 Modules 下添加项目，声明全局唯一的 ExtensionId。
+2. 公开一个 Prism IModule 实现，使用 RegisterTypes 和 OnInitialized。需要异步启停时注册 IExtensionService。
+3. 构建 Launcher。Host 自动嵌入模块清单，两种布局均无需维护模块列表。
 
 ## 如何新增插件（最小步骤）
 
 插件视图通过 Prism 获取依赖，使用 CommunityToolkit.Mvvm 的可观察属性和命令绑定交互。独立页面可以启用 Prism 的 `ViewModelLocator`。宿主传入设置草稿或邮件文档时，视图保留该数据上下文，内部表单或阅读区域绑定自己的 ViewModel。焦点、滚动、系统文件选择器和控件绘制由视图处理。
 
 1. 在 Plugins/<插件名>/ 下新增 net10.0 类库项目，引用 Core/Abstractions 与所需的 Core/Framework 等宿主项目。
-2. 在入口 DLL 中声明唯一一个带 [Plugin] 标记的公开 IModule 实现；RegisterTypes / OnInitialized 与 Modules 中的模块一致。无需在 WorkstationApplication 中调用 AddModule。
+2. 在入口 DLL 中声明唯一一个带 [Plugin] 标记的公开 IModule 实现。显式传入唯一 Id、资源类型和标题键，项目声明 Version 和 RequiredContractVersion；RegisterTypes / OnInitialized 与 Modules 中的模块一致。无需在 WorkstationApplication 中调用 AddModule。
 3. 构建设置会自动启用 EnableDynamicLoading、依赖清单与私有依赖复制；如需在 IDE 解决方案树中展示项目，将其加入 Digital.Workstation.slnx 的 /Plugins/ 文件夹。
 4. 执行 Debug 启动命令验证插件被发现；再执行 Release 构建并启动，验证 plugins/<插件名>/ 中的依赖和资源能正常加载。MailReader 加载成功后，主要侧边栏显示邮件阅读入口。
 
