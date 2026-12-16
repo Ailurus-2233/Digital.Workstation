@@ -5,7 +5,6 @@ internal sealed record PluginDescriptor(
     string Name,
     string AssemblyPath,
     Type? ModuleType,
-    IReadOnlyList<string> Dependencies,
     Exception? Error)
 {
     public string DisplayName { get; init; } = Name;

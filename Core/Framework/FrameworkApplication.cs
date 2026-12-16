@@ -84,13 +84,12 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
             // 内置模块仍由 Prism 排序；插件发现不执行入口构造或注册。
             var moduleManager = Container.Resolve<IModuleManager>();
             var modules = moduleCatalog.CompleteListWithDependencies(moduleCatalog.Modules).ToList();
-            var builtInNames = modules.Select(module => module.ModuleName).ToHashSet(StringComparer.Ordinal);
+            var names = modules.Select(module => module.ModuleName).ToHashSet(StringComparer.Ordinal);
             var sharedModules = modules.Select(module => Type.GetType(module.ModuleType, throwOnError: true)!.Assembly)
                 .Append(typeof(TWindow).Assembly).Distinct().ToArray();
             var pluginStartup = Container.Resolve<PluginStartupService>();
             var discoveredPlugins = await Task.Run(() => PluginDiscovery.Discover(sharedModules, pluginStartup));
             var plugins = new List<(PluginDescriptor Descriptor, ModuleInfo? Info)>();
-            var names = new HashSet<string>(builtInNames, StringComparer.Ordinal);
             foreach (var discovered in discoveredPlugins)
             {
                 pluginStartup.Record(discovered);
@@ -102,8 +101,6 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
                 var plugin = discovered;
                 if (plugin.Error is null && !names.Add(plugin.Name))
                     plugin = plugin with { Error = new InvalidOperationException($"Duplicate module or plugin name: {plugin.Name}.") };
-                if (plugin.Error is null && plugin.Dependencies.Any(name => !builtInNames.Contains(name)))
-                    plugin = plugin with { Error = new InvalidOperationException("Plugins may only declare dependencies on built-in modules.") };
 
                 ModuleInfo? info = null;
                 if (plugin.Error is null && plugin.ModuleType is not null)
@@ -114,8 +111,6 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
                         ModuleType = plugin.ModuleType.AssemblyQualifiedName!,
                         InitializationMode = InitializationMode.OnDemand
                     };
-                    foreach (var dependency in plugin.Dependencies)
-                        info.DependsOn.Add(dependency);
                     moduleCatalog.AddModule(info);
                 }
                 plugins.Add((plugin, info));
@@ -176,7 +171,7 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
 
             foreach (var (plugin, info) in plugins)
             {
-                if (!await PrepareItemAsync(plugin.Name, plugin.Error is null ? plugin.Dependencies : [], async () =>
+                if (!await PrepareItemAsync(plugin.Name, [], async () =>
                     {
                         if (plugin.Error is not null) throw plugin.Error;
                         var type = plugin.ModuleType ?? throw new InvalidOperationException("Plugin entry type is missing.");

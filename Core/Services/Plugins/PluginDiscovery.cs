@@ -35,7 +35,7 @@ internal static class PluginDiscovery
             .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var candidate in candidates)
         {
-            var descriptor = new PluginDescriptor(candidate.Name, candidate.Path, null, [], null)
+            var descriptor = new PluginDescriptor(candidate.Name, candidate.Path, null, null)
                 { Key = candidate.Key, DisplayName = candidate.DisplayName };
             if (!startup.IsEnabledAtStartup(candidate.Key)) { result.Add(descriptor); continue; }
             if (duplicateKeys.Contains(candidate.Key) || duplicateAssemblies.Contains(candidate.AssemblyName))
@@ -52,12 +52,9 @@ internal static class PluginDiscovery
                 if (!type.IsClass || !type.IsVisible || type.IsAbstract || type.ContainsGenericParameters ||
                     !typeof(IModule).IsAssignableFrom(type))
                     throw new InvalidOperationException("A plugin entry point must be a public, concrete IModule class.");
-                var attribute = type.GetCustomAttribute<PluginAttribute>(inherit: false)
+                _ = type.GetCustomAttribute<PluginAttribute>(inherit: false)
                     ?? throw new InvalidOperationException("The plugin entry point does not use the host PluginAttribute contract.");
-                if (attribute.DependsOn is null || attribute.DependsOn.Any(string.IsNullOrWhiteSpace))
-                    throw new InvalidOperationException("Plugin module dependency names must not be empty.");
-                result.Add(descriptor with { ModuleType = type,
-                    Dependencies = attribute.DependsOn.Distinct(StringComparer.Ordinal).ToArray() });
+                result.Add(descriptor with { ModuleType = type });
             }
             catch (Exception ex) { result.Add(descriptor with { Error = ex }); }
         }
@@ -98,7 +95,7 @@ internal static class PluginDiscovery
     }
 
     private static PluginDescriptor Failure(string path, Exception error) =>
-        new(Path.GetFileNameWithoutExtension(Path.TrimEndingDirectorySeparator(path)), path, null, [], error);
+        new(Path.GetFileNameWithoutExtension(Path.TrimEndingDirectorySeparator(path)), path, null, error);
 
     internal static bool IsPluginAssembly(string path) => ReadEntries(path).Count == 1;
 

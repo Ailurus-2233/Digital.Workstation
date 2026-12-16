@@ -20,6 +20,4 @@ public sealed class PluginAttribute : Attribute
     public string? NameKey { get; }
     /// <summary>稳定配置标识，不随显示名称更改。</summary>
     public string? Key { get; }
-    /// <summary>显式内置模块名称；不支持插件间依赖。</summary>
-    public string[] DependsOn { get; set; } = [];
 }
