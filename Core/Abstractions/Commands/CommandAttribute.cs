@@ -3,9 +3,9 @@ namespace DigitalWorkstation.Core.Abstractions.Commands;
 /// <summary>
 ///     声明一个命令：标注在任何类的公共实例方法上（免类级 attribute），
 ///     经 CommandRegistration.RegisterCommands 扫描后生成 <see cref="ICommandContribution" /> 注册进容器。
-///     方法签名仅支持无参 <c>void M()</c> 与 <c>Task M()</c>，非法签名在扫描时记日志跳过
+///     支持无参 void、无参 Task、接收 CancellationToken 的 Task，以及独立的 ICommandHandler 类型。
 /// </summary>
-[AttributeUsage(AttributeTargets.Method)]
+[AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
 public sealed class CommandAttribute(Type resourceType, string title) : Attribute
 {
     /// <summary>
@@ -19,10 +19,12 @@ public sealed class CommandAttribute(Type resourceType, string title) : Attribut
     public string Title { get; } = title;
 
     /// <summary>
-    ///     稳定标识：MRU 记忆与键绑定引用的依据；null = 默认「声明类全名.方法名」。
+    ///     稳定标识：MRU 记忆与键绑定引用的依据；公共命令必须显式指定。
     ///     Id 冲突时后注册者丢弃并记日志
     /// </summary>
     public string? Id { get; set; }
+    public string Keywords { get; set; } = "";
+    public bool ShowInPalette { get; set; } = true;
 
     /// <summary>
     ///     图标的 StreamGeometry path 字符串（取 Icons 常量）；null = 无图标

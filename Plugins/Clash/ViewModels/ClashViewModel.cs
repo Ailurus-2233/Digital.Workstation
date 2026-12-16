@@ -7,7 +7,7 @@ using DigitalWorkstation.Core.Common.Events;
 
 namespace DigitalWorkstation.Clash.ViewModels;
 
-public sealed partial class ClashViewModel(ClashService service, IWorkspaceNavigation navigation) : ClashPanelViewModel(service)
+public sealed partial class ClashViewModel(ClashService service, IViewNavigationService navigation) : ClashPanelViewModel(service)
 {
     private Subscription? editing;
     [ObservableProperty] private bool isEditing;
@@ -37,7 +37,7 @@ public sealed partial class ClashViewModel(ClashService service, IWorkspaceNavig
     private Task ToggleAsync() => Service.Run(Service.Toggle);
 
     [RelayCommand]
-    private void OpenNodes() => _ = navigation.OpenAsync(ClashMainView.ViewId);
+    private void OpenNodes() => _ = navigation.OpenViewAsync(ClashMainView.ViewId);
 
     [RelayCommand]
     private void Edit(Subscription? source)

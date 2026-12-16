@@ -35,7 +35,7 @@ public sealed class ToolViewContribution
 
     public string Description { get; set; } = "";
     public string Keywords { get; set; } = "";
-    public bool IsNotificationCenter { get; init; }
+    public FeatureRole Role { get; init; }
 
 
     /// <summary>内容视图类型，经容器解析以支持依赖注入。</summary>

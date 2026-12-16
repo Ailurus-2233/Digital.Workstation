@@ -6,7 +6,7 @@ using DigitalWorkstation.Core.Common.Events;
 
 namespace DigitalWorkstation.MailReader.Inbox;
 
-public sealed partial class MailListViewModel(MailService inbox, IWorkspaceNavigation navigation) : ObservableObject
+public sealed partial class MailListViewModel(MailService inbox, IViewNavigationService navigation) : ObservableObject
 {
     public MailService Inbox { get; } = inbox;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(SelectedThread))]

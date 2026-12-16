@@ -24,7 +24,6 @@ public sealed class MailPlugin : IModule
         registry.RegisterShellContribution<ProxyModule>(_ => new ProxyModule(Id, MailResources.PluginName));
         registry.RegisterModuleService<MailService>();
         registry.RegisterSettings(typeof(MailPlugin).Assembly);
-        registry.RegisterToolViews(typeof(MailPlugin).Assembly);
         registry.RegisterShellContribution<IMainViewContribution, MailMainView>();
         registry.Register<MailAccountViewModel>();
         registry.Register(typeof(MailAccountView), provider => new MailAccountView(provider.Resolve<MailAccountViewModel>()));
@@ -33,7 +32,7 @@ public sealed class MailPlugin : IModule
     }
     public void OnInitialized(IContainerProvider provider)
     {
-        if (ReadingPreview.ShowSampleAtStartup) ReadingPreview.OpenWhenReady(provider.Resolve<IEventAggregator>(), provider.Resolve<DigitalWorkstation.Core.Abstractions.Services.IWorkspaceNavigation>());
+        if (ReadingPreview.ShowSampleAtStartup) ReadingPreview.OpenWhenReady(provider.Resolve<IEventAggregator>(), provider.Resolve<DigitalWorkstation.Core.Abstractions.Services.IViewNavigationService>());
     }
 }
 

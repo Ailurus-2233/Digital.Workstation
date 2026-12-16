@@ -109,7 +109,7 @@ Debug 和 Release 使用相同结构。运行目录位于 Output 下的对应配
 
 ## 如何新增插件（最小步骤）
 
-插件视图通过 Prism 获取依赖，使用 CommunityToolkit.Mvvm 的可观察属性和命令绑定交互。独立页面可以启用 Prism 的 `ViewModelLocator`。宿主传入设置草稿或邮件文档时，视图保留该数据上下文，内部表单或阅读区域绑定自己的 ViewModel。焦点、滚动、系统文件选择器和控件绘制由视图处理。
+插件视图通过 Prism 获取依赖，使用 CommunityToolkit.Mvvm 的可观察属性和命令绑定交互。独立页面可以启用 Prism 的 `ViewModelLocator`。业务视图自行绑定 ViewModel，导航参数通过 `INavigationAware<T>` 接收。焦点、滚动、系统文件选择器和控件绘制由视图处理。
 
 1. 在 Plugins/<插件名>/ 下新增 net10.0 类库项目，引用 Core/Abstractions 与所需的 Core/Framework 等宿主项目。
 2. 在入口 DLL 中声明唯一一个带 [Plugin] 标记的公开 IModule 实现。显式传入唯一 Id、资源类型和标题键，项目声明 Version 和 RequiredContractVersion；RegisterTypes / OnInitialized 与 Modules 中的模块一致。无需在 WorkstationApplication 中调用 AddModule。
@@ -118,9 +118,16 @@ Debug 和 Release 使用相同结构。运行目录位于 Output 下的对应配
 
 分发插件时复制整个 plugins/<插件名>/ 目录，保留 .deps.json 与 runtimes 子树；替换或移除插件后重启应用生效。共享清单是构建过滤和运行时共享的同一事实来源：第三方库使用宿主实际携带的精确程序集名，并列出共享栈的 native package ID；仅 Core 契约保留前缀规则。Serilog.Sinks.File 等宿主未携带的扩展仍是插件私有依赖。修改宿主插件契约或 UI 依赖边界时同步检查该清单。
 
+### 功能、导航与命令
+
+- 框架扫描当前扩展的 `ToolView`、`Command` 和菜单特性。工具声明主视图，详情和文档通过 `FeatureId` 关联。设置与通知角色仅供内置模块使用。
+- 注入 `IViewNavigationService`，使用 `OpenFeatureAsync`、`OpenViewAsync` 或 `OpenDocumentAsync`。文档按视图与文档标识复用。需要异步初始化时，实现 `INavigationAware<T>` 并响应取消令牌。
+- 公共命令显式指定稳定的 `Id`。框架为每个功能生成 `Feature.Open.{FeatureId}`。菜单按 `CommandId` 关联，快捷键和命令面板复用同一调度器。通过 `IActivityContext` 读取当前业务目标。
+- 关闭时调用 `CloseViewAsync`、`CloseDocumentAsync` 或 `CloseDocumentsAsync`。需要额外检查时实现 `ICloseGuard`。取消关闭会保留整批页面。
+
 主标签页的右键菜单由宿主提供「关闭」「关闭其他」「全部关闭」。页面可以在根控件上调用 `TabMenu.SetItems(this, actions)`，也可以在 XAML 根控件上绑定 `menus:TabMenu.Items="{Binding TabActions}"`（`menus` 对应 `DigitalWorkstation.Core.Framework.Menus`）。每个 `TabMenuAction` 指定标题、命令、组名、组序和项序，可选传入命令参数。同组使用相同的组名和组序，数值越小越靠前。每次打开菜单时读取该页面的配置。
 
-可编辑页面可以在根控件上绑定 `layout:TabEditing.Editor="{Binding}"`（`layout` 对应 `DigitalWorkstation.Core.Framework.Layout`）。绑定对象实现 `IEditableTab`，通过 `HasUnsavedChanges` 的属性通知控制标签标题旁的圆点，用 `ClosePrompt` 提供本页的关闭提示，用 `SaveChangesAsync()` 保存草稿并返回是否成功。
+可编辑页面可以在根控件上绑定 `layout:TabEditing.Editor="{Binding}"`（`layout` 对应 `DigitalWorkstation.Core.Framework.Layout`）。绑定对象实现 `IEditableView`，通过 `HasUnsavedChanges` 的属性通知控制标签标题旁的圆点，用 `ClosePrompt` 提供本页的关闭提示，用 `SaveChangesAsync()` 保存草稿并返回是否成功。
 
 每次编辑都要递增 `DraftVersion`。批量关闭时，若用户在确认放弃后再次编辑该页，宿主会就新版本重新询问。页面自带保存按钮时，通过 `PendingSave` 暴露正在执行的保存任务，宿主会等它完成再决定是否关闭。取消或保存失败会保留整批标签。重复打开有草稿或正在保存的文档会激活原标签并保留其编辑器。
 

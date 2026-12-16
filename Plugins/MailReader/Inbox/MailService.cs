@@ -26,7 +26,7 @@ public sealed partial class MailService : ObservableObject, IExtensionService
     private readonly INotifyService? _notifications;
     private readonly ICredentialStore _credentials;
     private readonly IEventAggregator _events;
-    private readonly IWorkspaceNavigation? _navigation;
+    private readonly IViewNavigationService? _navigation;
     private readonly Func<ImapClient> _createClient;
     private readonly Func<Pop3Client> _createPop3Client;
     private readonly IMailCache? _cache;
@@ -47,7 +47,7 @@ public sealed partial class MailService : ObservableObject, IExtensionService
     private MailAccount _account;
 
     public MailService(ISettingsService settings, ICredentialStore credentials, IEventAggregator events, INetworkService network,
-        INotifyService notifications, IWorkspaceNavigation navigation)
+        INotifyService notifications, IViewNavigationService navigation)
         : this(settings, credentials, events, () => new ImapClient { Timeout = 30000 },
             cache: new MailCache(MailCache.DefaultDirectory), automatic: true, network: network, notifications: notifications) { _navigation = navigation; }
 

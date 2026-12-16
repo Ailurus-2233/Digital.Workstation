@@ -3,7 +3,7 @@ using System.ComponentModel;
 namespace DigitalWorkstation.Core.Abstractions.Contributions;
 
 /// <summary>主标签页的草稿状态。状态变化时通知 HasUnsavedChanges，供后台标签同步显示标记。</summary>
-public interface IEditableTab : INotifyPropertyChanged
+public interface IEditableView : INotifyPropertyChanged
 {
     bool HasUnsavedChanges { get; }
     string ClosePrompt { get; }

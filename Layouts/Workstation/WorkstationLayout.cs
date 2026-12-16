@@ -17,10 +17,7 @@ public sealed class WorkstationLayout : ILayout, ILayoutBinder
 {
     public void RegisterServices(IContainerRegistry containerRegistry)
     {
-        // 工具视图（attribute 扫描）：当前本程序集无 [ToolView] 标注类（原四个演示占位视图已删除），
-        // 扫描注册为空，保留该行以覆盖将来新增；标注 [ToolView] 的 View 会同时注册进容器
         containerRegistry.RegisterSingleton<DigitalWorkstation.Core.Services.Layout.LayoutPersistence>();
-        containerRegistry.RegisterToolViews(typeof(WorkstationLayout).Assembly);
         // shell 内置空状态页：MainContent 尚无活动视图时显示，不依赖任何模块
         containerRegistry.Register<EmptyStateView>();
         // shell 预置菜单：文件>退出、帮助>关于；视图>三面板显隐切换 + 四档面板对齐（attribute 扫描注册）

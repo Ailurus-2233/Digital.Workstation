@@ -1,3 +1,4 @@
+using DigitalWorkstation.Core.Framework.Commands;
 using DigitalWorkstation.Core.Abstractions.Commands;
 using DigitalWorkstation.Core.Services.Contributions;
 using DigitalWorkstation.Core.Framework.Windows;
@@ -10,10 +11,7 @@ using DigitalWorkstation.Core.Resource;
 namespace DigitalWorkstation.Core.Framework.Menus;
 
 /// <summary>
-///     attribute 菜单注册：扫描程序集中标注 <see cref="MenuGroupAttribute" /> 的类，
-///     把菜单类注册为 singleton，并为每个合法的 <see cref="MenuItemAttribute" /> 方法
-///     生成一个 <see cref="IMenuItemContribution" /> 实现注册进容器。
-///     扫描只在模块注册时发生一次；菜单类实例在启动准备时经容器解析一次，之后复用
+///     仅收集菜单展示信息和命令标识，执行统一交给调度器。
 /// </summary>
 public static class MenuRegistration
 {
@@ -21,6 +19,7 @@ public static class MenuRegistration
     public static void RegisterApplicationMenus(this IContainerRegistry registry)
     {
         registry.Register<AboutWindow>();
+        registry.RegisterCommands(typeof(MenuRegistration).Assembly);
         registry.RegisterMenus(typeof(MenuRegistration).Assembly);
     }
 
@@ -52,11 +51,10 @@ public static class MenuRegistration
             var valid = new List<(MethodInfo Method, MenuItemAttribute Item)>();
             foreach (var (method, item) in methods)
             {
-                if (method.GetParameters().Length > 0 ||
-                    (method.ReturnType != typeof(void) && method.ReturnType != typeof(Task)))
+                if (string.IsNullOrWhiteSpace(item?.CommandId ?? method.GetCustomAttribute<CommandAttribute>()?.Id))
                 {
                     Logger.Warning(
-                        $"Menu method {type.FullName}.{method.Name} has an invalid signature; only parameterless void or Task methods are supported. Skipping",
+                        $"Menu method {type.FullName}.{method.Name} has no command id. Skipping",
                         nameof(MenuRegistration));
                     continue;
                 }
@@ -68,12 +66,10 @@ public static class MenuRegistration
                 continue;
             }
 
-            var menuType = type.AsType();
-            registry.RegisterSingleton(menuType);
             foreach (var (method, item) in valid)
             {
                 registry.RegisterShellContribution<IMenuItemContribution>(
-                    provider => new ReflectedMenuItemContribution(provider.Resolve(menuType), method, item, group, provider.Resolve<ICommandDispatcher>()));
+                    provider => new ReflectedMenuItemContribution(method, item, group, provider.Resolve<ICommandDispatcher>()));
             }
         }
     }
@@ -81,18 +77,14 @@ public static class MenuRegistration
 
 /// <summary>
 ///     由 <see cref="MenuRegistration" /> 生成的菜单项贡献：包装菜单类实例与方法信息，
-///     点击时反射调用；<c>Task</c> 方法异步等待，异常记日志不抛出
+///     菜单和快捷键使用同一命令标识及执行状态
 /// </summary>
 internal sealed class ReflectedMenuItemContribution : IMenuItemContribution
 {
-    private readonly object _instance;
-    private readonly MethodInfo _method;
 
-    public ReflectedMenuItemContribution(object instance, MethodInfo method, MenuItemAttribute item,
+    public ReflectedMenuItemContribution(MethodInfo method, MenuItemAttribute item,
         MenuGroupAttribute group, ICommandDispatcher dispatcher)
     {
-        _instance = instance;
-        _method = method;
         Title = ResourceText.Get(item.ResourceType, item.Title);
         IconPath = item.Icon;
         Path = group.Path;
@@ -103,14 +95,13 @@ internal sealed class ReflectedMenuItemContribution : IMenuItemContribution
         GroupOrder = group.GroupOrder;
         NodeOrder = group.Order;
         Order = item.Order;
-        var id = method.GetCustomAttribute<CommandAttribute>()?.Id ?? $"{method.DeclaringType?.FullName}.{method.Name}";
-        Command = new DelegateCommand(() => _ = dispatcher.ExecuteAsync(id, async () =>
-        {
-            if (_method.Invoke(_instance, null) is Task task) await task;
-            return true;
-        }));
+        var id = item.CommandId ?? method.GetCustomAttribute<CommandAttribute>()?.Id
+            ?? throw new InvalidDataException($"Missing menu command {method.Name}");
+        CommandId = id;
+        Command = ReflectedCommandContribution.BindCommand(dispatcher, id);
     }
 
+    public string CommandId { get; }
     public string Title { get; }
 
     public string? IconPath { get; }

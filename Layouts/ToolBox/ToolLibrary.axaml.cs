@@ -1,3 +1,4 @@
+using NavigationResult = DigitalWorkstation.Core.Abstractions.Services.NavigationResult;
 using DigitalWorkstation.Core.Framework.Windows;
 using DigitalWorkstation.Core.Abstractions.Contributions;
 using DigitalWorkstation.Core.Abstractions.Services;
@@ -18,10 +19,11 @@ namespace DigitalWorkstation.ToolBox;
 public partial class ToolLibrary : UserControl, ILayoutNavigator
 {
     private string? _notices;
+    private IEventAggregator? _events;
     private readonly Dictionary<string, IMainViewContribution> _main = [];
     private readonly Dictionary<string, string> _details = [];
     private readonly Dictionary<string, string> _titles = [];
-    private const string Settings = WellKnownViews.Settings;
+    private string? Settings => _main.Values.SingleOrDefault(view => view.Role == FeatureRole.Settings)?.Id;
 
     private readonly List<Entry> _tools = [];
     private readonly Dictionary<string, Type> _types = [];
@@ -41,13 +43,13 @@ public partial class ToolLibrary : UserControl, ILayoutNavigator
             _types[main.Id] = main.ViewType;
             _titles[main.Id] = main.Title;
             _main[main.Id] = main;
-            if (main.IsDefaultDetail && main.FeatureId is { } owner) _details[owner] = main.Id;
         }
-        foreach (var tool in collector.GetToolViews())
+        var catalog = collector.GetFeatureViews();
+        foreach (var tool in catalog.Features.Where(feature => !_main.ContainsKey(feature.Id)))
         {
-            _types[tool.Id] = tool.ViewType;
+            _types[tool.Id] = catalog.Views.Single(view => view.FeatureId == tool.Id && view.Kind == ViewKind.Primary).ViewType;
             _titles[tool.Id] = tool.Title;
-            if (tool.IsNotificationCenter)
+            if (tool.Role == FeatureRole.Notifications)
             {
                 _notices = tool.Id;
                 NoticeButton.DataContext = tool.Badge;
@@ -56,7 +58,8 @@ public partial class ToolLibrary : UserControl, ILayoutNavigator
             _tools.Add(new Entry(tool));
         }
         NoticeButton.IsVisible = _notices != null;
-        SettingsButton.IsVisible = _types.ContainsKey(Settings);
+        SettingsButton.IsVisible = Settings != null;
+        _events = events;
         events.GetEvent<ReturnHomeEvent>().Subscribe(ReturnHome);
         Render();
     }
@@ -65,95 +68,94 @@ public partial class ToolLibrary : UserControl, ILayoutNavigator
 
     private long _selection;
 
-    public async Task<WorkspaceNavigationResult> PresentAsync(string viewId, DocumentRequest? document, Func<bool> current)
+    public string PresentationSlot(string viewId, string? documentId) => _main[viewId].FeatureId ?? viewId;
+    public Task<NavigationResult> ShowFeatureAsync(string id)
     {
-        if (!_main.TryGetValue(viewId, out var main)) return WorkspaceNavigationResult.NotFound;
+        Open(id);
+        return Task.FromResult(NavigationResult.Opened);
+    }
+
+    public async Task<NavigationResult> PresentAsync(string viewId, DocumentRequest? document, Func<bool> current)
+    {
+        if (!_main.TryGetValue(viewId, out var main)) return NavigationResult.NotFound;
         var owner = main.FeatureId ?? viewId;
-        if (!_types.ContainsKey(owner)) return WorkspaceNavigationResult.NotFound;
+        if (!_types.ContainsKey(owner)) return NavigationResult.NotFound;
         var previous = _documents.GetValueOrDefault(viewId);
         var selection = _selection;
-        if (previous != null && previous.DocumentId != document?.DocumentId &&
-            !await ConfirmReplacementAsync(viewId)) return WorkspaceNavigationResult.Cancelled;
-        if (!current() || selection != _selection || !ReferenceEquals(previous, _documents.GetValueOrDefault(viewId)))
-            return WorkspaceNavigationResult.Cancelled;
-
-        var existing = _navigation.Contains(viewId, document?.DocumentId);
-        var candidate = _navigation.Resolve(viewId, main.ViewType, document);
-        if (document != null)
+        bool Valid() => current() && selection == _selection && ReferenceEquals(previous, _documents.GetValueOrDefault(viewId));
+        var replacing = previous != null && previous.DocumentId != document?.DocumentId;
+        async Task Commit()
         {
-            if (previous?.DocumentId == document.DocumentId &&
-                TabEditing.GetEditor(candidate) is not { HasUnsavedChanges: true } &&
-                TabEditing.GetEditor(candidate)?.PendingSave is not { IsCompleted: false })
-                candidate.DataContext = document.Model;
-            _documents[viewId] = document;
+            if (document != null) _documents[viewId] = document;
+            else _documents.Remove(viewId);
+            if (main.FeatureId != null) _details[owner] = viewId;
+            Open(owner);
+            if (replacing) await _navigation.ReleaseAsync(viewId, previous!.DocumentId);
         }
-        else _documents.Remove(viewId);
-        if (main.FeatureId != null) _details[owner] = viewId;
-        Open(owner);
-        if (previous != null && previous.DocumentId != document?.DocumentId)
-            _navigation.Release(viewId, previous.DocumentId);
-        return existing ? WorkspaceNavigationResult.Activated : WorkspaceNavigationResult.Opened;
+        if (replacing)
+        {
+            var target = new CloseTarget(View(viewId), previous!.Title);
+            if (!await _navigation.Closing.ExecuteAsync([target], CloseReason.Replace, ConfirmAsync, Valid, Commit))
+                return NavigationResult.Cancelled;
+        }
+        else
+        {
+            if (!Valid()) return NavigationResult.Cancelled;
+            await Commit();
+        }
+        return NavigationResult.Opened;
     }
 
-    private async Task<bool> ConfirmReplacementAsync(string id)
+    private Task<TabCloseChoice> ConfirmAsync(string title, string message) =>
+        TopLevel.GetTopLevel(this) is Window owner ? TabCloseDialog.ShowAsync(owner, title, message)
+            : Task.FromResult(TabCloseChoice.Cancel);
+
+    public Task<bool> CloseAsync(string id, string? documentId, bool all)
     {
+        var old = _documents.GetValueOrDefault(id);
+        if (!_main.TryGetValue(id, out var main) || (all ? old == null : old?.DocumentId != documentId))
+            return Task.FromResult(false);
         var page = View(id);
-        var editor = TabEditing.GetEditor(page);
-        if (editor == null || (!editor.HasUnsavedChanges && editor.PendingSave is not { IsCompleted: false })) return true;
-        if (TopLevel.GetTopLevel(this) is not Window owner) return false;
-        return await ConfirmEditorsAsync(owner, [page]);
-    }
-
-    public async Task<bool> CloseDocumentsAsync(string id)
-    {
-        if (!_documents.TryGetValue(id, out var old)) return true;
-        if (!await ConfirmReplacementAsync(id) || !ReferenceEquals(old, _documents.GetValueOrDefault(id))) return false;
-        _documents.Remove(id);
-        var owner = _main[id].FeatureId;
-        if (owner != null && _details.GetValueOrDefault(owner) == id) _details.Remove(owner);
-        if (_current == owner) Render();
-        _navigation.Release(id, old.DocumentId);
-        return true;
-    }
-
-    internal Task<bool> ConfirmExitAsync(Window owner) => ConfirmEditorsAsync(owner, _navigation.Views);
-
-    private static async Task<bool> ConfirmEditorsAsync(Window owner, IEnumerable<Control> pages)
-    {
-        var discarded = new Dictionary<IEditableTab, long>();
-        while (true)
-        {
-            var editor = pages.Select(TabEditing.GetEditor).OfType<IEditableTab>()
-                .FirstOrDefault(item => item.PendingSave is { IsCompleted: false } ||
-                    item.HasUnsavedChanges && (!discarded.TryGetValue(item, out var version) || version != item.DraftVersion));
-            if (editor == null) return true;
-            if (editor.PendingSave is { IsCompleted: false } pending)
+        return _navigation.Closing.ExecuteAsync([new CloseTarget(page, old?.Title ?? main.Title)],
+            all ? CloseReason.Batch : CloseReason.Single, ConfirmAsync,
+            () => ReferenceEquals(old, _documents.GetValueOrDefault(id)) && _navigation.Views.Contains(page),
+            async () =>
             {
-                await pending;
-                continue;
-            }
-            var version = editor.DraftVersion;
-            var choice = await TabCloseDialog.ShowAsync(owner, owner.Title ?? "", editor.ClosePrompt);
-            if (choice == TabCloseChoice.Cancel) return false;
-            if (version != editor.DraftVersion || editor.PendingSave is { IsCompleted: false }) continue;
-            if (choice == TabCloseChoice.Discard) discarded[editor] = version;
-            else if (!await editor.SaveChangesAsync() || editor.HasUnsavedChanges) return false;
-        }
+                _documents.Remove(id);
+                var owner = main.FeatureId;
+                if (owner != null && _details.GetValueOrDefault(owner) == id) _details.Remove(owner);
+                if (_current == id) Open(null);
+                else if (_current == owner) Render();
+                await _navigation.ReleaseAsync(id, old?.DocumentId);
+            });
+    }
+
+    internal Task<bool> ConfirmExitAsync(Window owner)
+    {
+        var pages = _navigation.Views.ToArray();
+        return _navigation.Closing.ExecuteAsync(pages.Select(page => new CloseTarget(page, owner.Title ?? "")).ToArray(),
+            CloseReason.Exit, ConfirmAsync, () => pages.SequenceEqual(_navigation.Views), () => Task.CompletedTask);
     }
 
     internal void Disconnect()
     {
         Detail.Content = ToolList.Content = null;
+        _events?.GetEvent<ReturnHomeEvent>().Unsubscribe(ReturnHome);
         _documents.Clear();
     }
     internal (string? Feature, string? View) GetActiveContext() =>
-        (_current, _current == null ? null : _details.GetValueOrDefault(_current) ?? _current);
+        (_navigation.Current.FeatureId, _navigation.Current.ViewId);
 
     internal void Open(string? id)
     {
         if (id != null && !_types.ContainsKey(id)) return;
         _selection++;
         _current = id;
+        if (id != null && !_details.ContainsKey(id))
+        {
+            var detail = _main.Values.FirstOrDefault(view => view.FeatureId == id && view.IsDefaultDetail);
+            if (detail != null) _details[id] = detail.Id;
+        }
         RailSearch.Text = "";
         Render();
     }
@@ -161,7 +163,7 @@ public partial class ToolLibrary : UserControl, ILayoutNavigator
     private void Render()
     {
         HomeButton.Classes.Set("active", _current == null);
-        SettingsButton.Classes.Set("active", _current == Settings);
+        SettingsButton.Classes.Set("active", Settings != null && _current == Settings);
         NoticeButton.Classes.Set("active", _notices != null && _current == _notices);
         Home.IsVisible = _current == null;
         Workspace.IsVisible = !Home.IsVisible;
@@ -174,6 +176,7 @@ public partial class ToolLibrary : UserControl, ILayoutNavigator
         var detail = ListPane.IsVisible ? _details.GetValueOrDefault(_current!) : _current;
         Detail.Content = detail == null ? null : View(detail);
         DetailHint.IsVisible = ListPane.IsVisible && Detail.Content == null;
+        _navigation.ReportActive(this, detail ?? _current, detail == null ? null : _documents.GetValueOrDefault(detail)?.DocumentId);
     }
     private void ToggleRail(object? sender, RoutedEventArgs e) => SetCollapsed(!_collapsed);
 
@@ -237,7 +240,7 @@ public partial class ToolLibrary : UserControl, ILayoutNavigator
         }
     }
 
-    public sealed partial class Entry(ToolViewContribution tool) : ObservableObject
+    public sealed partial class Entry(FeatureContribution tool) : ObservableObject
     {
         private static readonly Geometry DefaultIcon = StreamGeometry.Parse(DigitalWorkstation.Core.UIPackage.Icons.DashBoard);
         public string Id => tool.Id;

@@ -1,3 +1,6 @@
+using DigitalWorkstation.Core.Framework.Contributions;
+using DigitalWorkstation.Core.Framework.Commands;
+using DigitalWorkstation.Core.Framework.Menus;
 using DigitalWorkstation.Core.Abstractions.Notifications;
 using DigitalWorkstation.Core.Abstractions.Services;
 using DigitalWorkstation.Core.Common;
@@ -40,7 +43,7 @@ internal sealed class StartupCoordinator(IContainerProvider Container, IApplicat
                 await initialize();
                 if (token.IsCancellationRequested) return false;
                 await moduleServices.StartAsync(batch, serviceOwnerKey ?? name, serviceOwnerKey is not null, token);
-                contributions.Prepare(batch);
+                contributions.Prepare(batch, serviceOwnerKey != null);
                 onSuccess?.Invoke();
                 return true;
             }
@@ -104,6 +107,7 @@ internal sealed class BuiltInModuleLoader(IModuleManager manager)
     public async Task LoadAsync(IModuleInfo module)
     {
         await Task.Yield();
+        IoC.Registry.RegisterExtensionContributions(Type.GetType(module.ModuleType, throwOnError: true)!.Assembly);
         manager.LoadModule(module.ModuleName);
         if (module.State != ModuleState.Initialized)
             throw new InvalidOperationException($"Module {module.ModuleName} did not finish initialization.");
@@ -133,6 +137,7 @@ internal sealed class PluginLoader(IContainerProvider provider)
         var type = plugin.ModuleType ?? throw new InvalidOperationException("Missing plugin entry type.");
         IoC.Registry.RegisterSingleton(type, type);
         var instance = (IModule)provider.Resolve(type);
+        IoC.Registry.RegisterExtensionContributions(type.Assembly);
         instance.RegisterTypes(IoC.Registry);
         instance.OnInitialized(provider);
     }

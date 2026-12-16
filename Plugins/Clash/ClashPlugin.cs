@@ -23,7 +23,6 @@ public sealed class ClashPlugin : IModule
         registry.Register<NodeListView>();
         Prism.Mvvm.ViewModelLocationProvider.Register<CoreSettingsPanel, CoreSettingsPanelViewModel>();
         registry.Register<CoreSettingsPanel>();
-        registry.RegisterToolViews(typeof(ClashPlugin).Assembly);
     }
     public void OnInitialized(IContainerProvider provider) { }
 }

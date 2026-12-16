@@ -19,7 +19,7 @@ namespace DigitalWorkstation.Settings.ViewModels;
 ///     另承载需重启 UX：订阅 SettingChangedEvent 刷新项级「重启后生效」标记与顶部横幅
 /// </summary>
 
-public sealed partial class SettingsPageViewModel : ObservableObject, IEditableTab
+public sealed partial class SettingsPageViewModel : ObservableObject, IEditableView
 {
     private readonly IReadOnlyList<SettingItemContribution> _contributions;
     private readonly SettingsService _settings;

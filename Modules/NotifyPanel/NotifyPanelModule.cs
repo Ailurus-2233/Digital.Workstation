@@ -14,7 +14,7 @@ public sealed class NotifyPanelModule : IModule
         registry.RegisterShellContribution<ToolViewContribution>(provider => new ToolViewContribution
         {
             Id = "notify-panel.notifications",
-            IsNotificationCenter = true,
+            Role = FeatureRole.Notifications,
             Title = NotifyResources.Title,
             IconPath = Icons.Bell,
             Badge = provider.Resolve<NotifyPanelViewModel>(),

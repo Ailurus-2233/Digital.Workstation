@@ -15,6 +15,7 @@ public class HelpMenus(IWindowManager windowManager)
     /// <summary>
     ///     弹出关于对话框
     /// </summary>
+    [DigitalWorkstation.Core.Abstractions.Commands.Command(typeof(SharedResources), nameof(SharedResources.MenuAboutTitle), Id = "application.about", Order = 100, Icon = Icons.About)]
     [MenuItem(typeof(SharedResources), nameof(SharedResources.MenuAboutTitle), Order = 100, Icon = Icons.About)]
     public void About()
     {

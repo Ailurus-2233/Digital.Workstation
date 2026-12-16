@@ -1,3 +1,4 @@
+using DigitalWorkstation.Core.Abstractions.Services;
 using DigitalWorkstation.MailReader.Attachments;
 using DigitalWorkstation.MailReader.Inbox;
 using System.ComponentModel;
@@ -5,8 +6,18 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace DigitalWorkstation.MailReader.Reading;
 
-public sealed partial class MailReadingViewModel : ObservableObject
+public sealed partial class MailReadingViewModel : ObservableObject, INavigationAware<MailMessage>
 {
+    internal event Action? DocumentOpened;
+
+    public Task OnNavigatedToAsync(NavigationContext<MailMessage> context, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        SetDocument(context.Data);
+        DocumentOpened?.Invoke();
+        return Task.CompletedTask;
+    }
+
     private MailMessage? document;
     private MailService? Source { get; }
 

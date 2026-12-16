@@ -14,7 +14,7 @@ namespace DigitalWorkstation.Workstation.Menus;
 public class FileNavigationMenus(IEventAggregator eventAggregator)
 {
     [MenuItem(typeof(WorkstationResources), nameof(WorkstationResources.ReturnHomeTitle), Order = 100)]
-    [Command(typeof(WorkstationResources), nameof(WorkstationResources.ReturnHomeTitle), Order = 500)]
+    [Command(typeof(WorkstationResources), nameof(WorkstationResources.ReturnHomeTitle), Id = "home.open", Order = 500)]
     public void ReturnHome()
     {
         eventAggregator.GetEvent<ReturnHomeEvent>().Publish();

@@ -8,7 +8,7 @@ public sealed class ShellContributionCatalog(IContainerProvider provider)
 {
     internal static ContributionBatch BeginBatch(string name) => new(name);
 
-    internal void Prepare(ContributionBatch batch)
+    internal void Prepare(ContributionBatch batch, bool isPlugin)
     {
         batch.CloseRegistration();
         var views = new List<object>();
@@ -23,6 +23,10 @@ public sealed class ShellContributionCatalog(IContainerProvider provider)
             .Select(item => item.Resolve(provider))
             .Select(view => view is ToolViewContribution tool ? tool.Id : ((IMainViewContribution)view).Id);
         ValidateViews(views, previous);
+        var roles = Registrations().Where(r => r.Batch != batch && (r.Batch == null || r.Batch.IsVisible))
+            .Where(r => r.ContributionType == typeof(ToolViewContribution) || r.ContributionType == typeof(IMainViewContribution))
+            .Select(r => r.Resolve(provider)).Select(v => v is ToolViewContribution t ? t.Role : ((IMainViewContribution)v).Role);
+        FeatureViews.Create(views.OfType<ToolViewContribution>(), views.OfType<IMainViewContribution>()).Validate(isPlugin, roles);
         batch.Commit();
     }
 
@@ -41,6 +45,8 @@ public sealed class ShellContributionCatalog(IContainerProvider provider)
         {
             if (string.IsNullOrWhiteSpace(view.Id) || !used.Add(view.Id))
                 throw new InvalidDataException($"Invalid or duplicate view: {view.Id}");
+            if (view.FeatureId != null && view.Role != FeatureRole.Tool)
+                throw new InvalidDataException($"Only primary views may declare roles: {view.Id}");
             if (view.FeatureId is { } owner && !tools.Contains(owner))
                 throw new InvalidDataException($"Unknown feature: {owner}");
             if (view.IsDefaultDetail && (view.FeatureId == null || !defaults.Add(view.FeatureId)))

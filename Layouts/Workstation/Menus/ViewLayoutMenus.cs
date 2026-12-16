@@ -11,7 +11,7 @@ namespace DigitalWorkstation.Workstation.Menus;
 [MenuGroup("shell.view", Group = "Layout", GroupOrder = 300)]
 public class ViewLayoutMenus(IEventAggregator eventAggregator)
 {
-    [MenuItem(typeof(WorkstationResources), nameof(WorkstationResources.ResetLayoutTitle), Order = 100)]
+    [MenuItem(typeof(WorkstationResources), nameof(WorkstationResources.ResetLayoutTitle), CommandId = "layout.reset", Order = 100)]
     public void ResetLayout()
     {
         eventAggregator.GetEvent<ResetLayoutEvent>().Publish();

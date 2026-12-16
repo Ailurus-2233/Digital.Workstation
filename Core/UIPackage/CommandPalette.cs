@@ -142,6 +142,17 @@ public class CommandPalette : Border
             return new Grid();
         }
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        void Refresh(object? sender, EventArgs args)
+        {
+            grid.IsEnabled = command.Command.CanExecute(null);
+            grid.Opacity = grid.IsEnabled ? 1 : 0.5;
+        }
+        grid.AttachedToVisualTree += (_, _) =>
+        {
+            command.Command.CanExecuteChanged += Refresh;
+            Refresh(null, EventArgs.Empty);
+        };
+        grid.DetachedFromVisualTree += (_, _) => command.Command.CanExecuteChanged -= Refresh;
         // 图标槽位始终预留（null 图标渲染空 PathIcon 占位），文本与有图标命令对齐——同菜单弹出层惯例
         grid.Children.Add(new PathIcon
         {
@@ -173,23 +184,25 @@ public class CommandPalette : Border
         {
             return KeyGesture.Parse(gesture).ToString("p", null);
         }
-        catch (FormatException)
+        catch (Exception error) when (error is FormatException or ArgumentException or OverflowException)
         {
-            // 快捷键注册处负责记录非法声明；显示原文，不让单条错误中断命令列表。
-            return gesture;
+            return null;
         }
     }
 
     /// <summary>
-    ///     子串过滤（不区分大小写，匹配本地化后标题）后 MRU 置顶：
+    ///     子串过滤（标题、标识和关键词，不区分大小写）后 MRU 置顶：
     ///     最近执行的命令按先后浮到列表最前，其余保持收集时序
     /// </summary>
     private void RefreshItems()
     {
         var query = _input.Text?.Trim() ?? string.Empty;
         var matched = (ItemsSource ?? Enumerable.Empty<ICommandContribution>())
+            .Where(command => command.ShowInPalette)
             .Where(command => query.Length == 0 ||
-                              command.Title.Contains(query, StringComparison.OrdinalIgnoreCase))
+                              command.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                              command.Id.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                              command.Keywords.Contains(query, StringComparison.OrdinalIgnoreCase))
             .ToArray();
         var visible = new List<ICommandContribution>(matched.Length);
         var floated = new HashSet<string>(StringComparer.Ordinal);
