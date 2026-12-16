@@ -32,7 +32,7 @@ public sealed class MailPlugin : IModule
     }
     public void OnInitialized(IContainerProvider provider)
     {
-        if (ReadingPreview.ShowSampleAtStartup) ReadingPreview.OpenWhenReady(provider.Resolve<IEventAggregator>(), provider.Resolve<DigitalWorkstation.Core.Abstractions.Services.IWorkspaceNavigation>());
+        if (ReadingPreview.ShowSampleAtStartup) ReadingPreview.OpenWhenReady(provider.Resolve<IEventAggregator>(), provider.Resolve<DigitalWorkstation.Core.Abstractions.Services.IViewNavigationService>());
     }
 }
 

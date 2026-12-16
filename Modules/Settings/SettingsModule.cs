@@ -10,7 +10,7 @@ namespace DigitalWorkstation.Settings;
 
 /// <summary>
 ///     Settings 模块：向 MainContent 贡献设置页主视图——
-///     普通主视图贡献，走既有「收集 → IWorkspaceNavigation.OpenAsync → MainContent 切换」管线，无特权机制；
+///     普通主视图贡献，走既有「收集 → IViewNavigationService.OpenViewAsync → MainContent 切换」管线，无特权机制；
 ///     模块自身不注册演示设置项
 /// </summary>
 public class SettingsModule : IModule

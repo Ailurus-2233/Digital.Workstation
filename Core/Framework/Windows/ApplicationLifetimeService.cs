@@ -17,7 +17,7 @@ public sealed class ApplicationLifetimeService(
     private Task<bool>? _exit;
     private Window? _workspace;
     private IClassicDesktopStyleApplicationLifetime? _desktop;
-    private Action? _unbind;
+    private Func<Task>? _unbind;
     internal CancellationTokenSource Startup { get; } = new();
 
     internal void Begin(IClassicDesktopStyleApplicationLifetime desktop)
@@ -43,7 +43,7 @@ public sealed class ApplicationLifetimeService(
         };
     }
 
-    internal void Bind(Window window, Action unbind)
+    internal void Bind(Window window, Func<Task> unbind)
     {
         _workspace = window;
         _unbind = unbind;
@@ -91,7 +91,7 @@ public sealed class ApplicationLifetimeService(
         State = ApplicationState.Stopping;
         try { await Startup.CancelAsync(); }
         catch (Exception e) { Logger.Error(e, "Startup cancellation failed", nameof(ApplicationLifetimeService)); }
-        try { _unbind?.Invoke(); }
+        try { if (_unbind != null) await _unbind(); }
         catch (Exception e) { Logger.Error(e, "Layout cleanup failed", nameof(ApplicationLifetimeService)); }
         await services.StopAsync();
         persistence.FlushPending();

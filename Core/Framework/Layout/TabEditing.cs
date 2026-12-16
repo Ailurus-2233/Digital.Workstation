@@ -7,9 +7,9 @@ namespace DigitalWorkstation.Core.Framework.Layout;
 /// <summary>在页面根控件上绑定或设置处理草稿的对象。</summary>
 public sealed class TabEditing : AvaloniaObject
 {
-    public static readonly AttachedProperty<IEditableTab?> EditorProperty =
-        AvaloniaProperty.RegisterAttached<TabEditing, Control, IEditableTab?>("Editor");
+    public static readonly AttachedProperty<IEditableView?> EditorProperty =
+        AvaloniaProperty.RegisterAttached<TabEditing, Control, IEditableView?>("Editor");
 
-    public static IEditableTab? GetEditor(Control page) => page.GetValue(EditorProperty);
-    public static void SetEditor(Control page, IEditableTab? value) => page.SetValue(EditorProperty, value);
+    public static IEditableView? GetEditor(Control page) => page.GetValue(EditorProperty) ?? page.DataContext as IEditableView;
+    public static void SetEditor(Control page, IEditableView? value) => page.SetValue(EditorProperty, value);
 }

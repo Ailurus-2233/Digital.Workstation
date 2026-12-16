@@ -11,7 +11,7 @@ internal static class ReadingPreview
     internal static bool ShowSampleAtStartup => ShowReplySample || Environment.GetCommandLineArgs().Contains("--mail-reading-prototype");
 
     // The sample travels through the regular document route, without entering the inbox or cache.
-    internal static void OpenWhenReady(IEventAggregator events, IWorkspaceNavigation navigation)
+    internal static void OpenWhenReady(IEventAggregator events, IViewNavigationService navigation)
     {
         var progress = events.GetEvent<StartupProgressEvent>();
         SubscriptionToken? subscription = null;

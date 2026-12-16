@@ -1,3 +1,4 @@
+using NavigationResult = DigitalWorkstation.Core.Abstractions.Services.NavigationResult;
 using DigitalWorkstation.Core.Framework.Windows;
 using DigitalWorkstation.Core.Abstractions.Services;
 using DigitalWorkstation.Core.Abstractions.Layout;
@@ -23,6 +24,7 @@ namespace DigitalWorkstation.Workstation;
 public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuard, ILayoutNavigator
 {
     private readonly ShellContributionCollector _collector;
+    private readonly IEventAggregator _events;
 
     private readonly WorkspaceNavigation _navigation;
     private readonly LayoutPersistence _persistence;
@@ -46,6 +48,7 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
         IEventAggregator eventAggregator, LayoutPersistence persistence)
     {
         _collector = collector;
+        _events = eventAggregator;
 
         _navigation = containerProvider.Resolve<WorkspaceNavigation>();
         _navigation.Bind(this);
@@ -93,7 +96,6 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
     private object? _sideBarContent;
     public ObservableCollection<MainTab> MainTabs { get; } = [];
     public Func<string, string, Task<TabCloseChoice>>? ConfirmTabCloseAsync { get; set; }
-    private readonly SemaphoreSlim _tabCloseGate = new(1, 1);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MainContent))]
@@ -106,6 +108,7 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
     partial void OnActiveMainTabChanged(MainTab? value)
     {
         State = State.OpenMainView(value?.ViewId);
+        ReportSelection();
     }
 
     [ObservableProperty]
@@ -164,7 +167,8 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
     /// <summary>
     ///     ActivityBar 底部"设置"入口按钮的标题（工具提示）
     /// </summary>
-    public bool HasSettings => _mainViewsById.ContainsKey(WellKnownViews.Settings);
+    private string? SettingsId => _mainViewsById.Values.SingleOrDefault(v => v.Role == FeatureRole.Settings)?.Id;
+    public bool HasSettings => SettingsId != null;
     public string SettingsTitle => WorkstationResources.SettingsNavigationTitle;
 
     /// <summary>
@@ -206,7 +210,7 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
         {
             StatusBarItems.Add(new StatusBarItemViewModel(item));
         }
-        Commands = _collector.GetCommands(OpenFeature);
+        Commands = _collector.GetCommands(id => _ = OpenFeature(id));
         _contributionsLoaded = true;
     }
 
@@ -230,27 +234,31 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
     [RelayCommand]
     private void SelectActivity(NavigationItemViewModel item)
     {
-        if (State.SelectedActivity == item.Id && State.SideBar.Visible) return;
-        ApplyLayout(State.SelectActivity(item.Id));
+        if (State.SelectedActivity != item.Id || !State.SideBar.Visible) ApplyLayout(State.SelectActivity(item.Id));
+        _navigation.ReportActive(this, item.Id);
     }
 
     /// <summary>
     ///     ActivityBar 底部"设置"入口：纯导航（非工具视图），
-    ///     调用 IWorkspaceNavigation.OpenAsync 打开设置页主视图
+    ///     调用 IViewNavigationService.OpenViewAsync 打开设置页主视图
     /// </summary>
     [RelayCommand]
     private void OpenSettings()
     {
-        _ = _navigation.OpenAsync(WellKnownViews.Settings);
+        if (SettingsId is { } id) _ = _navigation.OpenFeatureAsync(id);
     }
 
-    internal (string? Feature, string? View) GetActiveContext()
+    internal (string? Feature, string? View) GetActiveContext() =>
+        (_navigation.Current.FeatureId, _navigation.Current.ViewId);
+
+    private void ReportSelection()
     {
-        var id = ActiveMainTab?.ViewId;
-        return id == null ? (State.SelectedActivity, State.SelectedActivity) : (_mainViewsById[id].FeatureId, id);
+        var tab = ActiveMainTab;
+        var side = State.SideBar.Visible ? State.SideBar.ContentFor : null;
+        _navigation.ReportActive(this, tab?.ViewId ?? side, tab?.DocumentId);
     }
 
-    private void OpenFeature(string id)
+    private Task<NavigationResult> OpenFeature(string id)
     {
         var next = State;
         if (next.AuxiliaryPanel.Tabs.Contains(id))
@@ -260,14 +268,20 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
         else if (next.SelectedActivity != id || !next.SideBar.Visible)
             next = next.SelectActivity(id);
         ApplyLayout(next);
+        _navigation.ReportActive(this, id);
         var detail = _mainViewsById.Values.FirstOrDefault(v => v.FeatureId == id && v.IsDefaultDetail);
-        if (detail != null) OpenMainView(detail.Id);
+        return detail == null ? Task.FromResult(NavigationResult.Opened) : _navigation.OpenViewAsync(detail.Id);
     }
 
     internal void Disconnect()
     {
         ActiveMainTab = null;
         MainTabs.Clear();
+        _events.GetEvent<ReturnHomeEvent>().Unsubscribe(ReturnHome);
+        _events.GetEvent<TogglePanelVisibilityEvent>().Unsubscribe(TogglePanel);
+        _events.GetEvent<SetPanelAlignmentEvent>().Unsubscribe(SetPanelAlignment);
+        _events.GetEvent<ResetLayoutEvent>().Unsubscribe(ResetLayout);
+        ConfirmTabCloseAsync = null;
 
         ToolViewDragSession.ActiveChanged -= OnDragChanged;
     }
@@ -284,15 +298,17 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
     /// </summary>
     private object ContentFor(string id) => _navigation.Resolve(id, _contributionsById[id].ViewType);
 
-    private void OpenMainView(string viewId) => OpenTab(viewId, null);
 
-    public Task<WorkspaceNavigationResult> PresentAsync(string viewId, DocumentRequest? document, Func<bool> current)
+    public string PresentationSlot(string viewId, string? documentId) => $"{viewId.Length}:{viewId}{documentId}";
+    public Task<NavigationResult> ShowFeatureAsync(string id) => OpenFeature(id);
+
+    public Task<NavigationResult> PresentAsync(string viewId, DocumentRequest? document, Func<bool> current)
     {
-        if (!current()) return Task.FromResult(WorkspaceNavigationResult.Cancelled);
-        if (!_mainViewsById.ContainsKey(viewId)) return Task.FromResult(WorkspaceNavigationResult.NotFound);
+        if (!current()) return Task.FromResult(NavigationResult.Cancelled);
+        if (!_mainViewsById.ContainsKey(viewId)) return Task.FromResult(NavigationResult.NotFound);
         var existing = _navigation.Contains(viewId, document?.DocumentId);
         OpenTab(viewId, document);
-        return Task.FromResult(existing ? WorkspaceNavigationResult.Activated : WorkspaceNavigationResult.Opened);
+        return Task.FromResult(existing ? NavigationResult.Activated : NavigationResult.Opened);
     }
 
     private void OpenTab(string viewId, DocumentRequest? document)
@@ -310,12 +326,8 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
             tab.ContextMenu.Opening += (_, _) => tab.ContextMenu.ItemsSource = BuildTabMenu(tab);
             MainTabs.Add(tab);
         }
-        else if (document is not null && tab.Content is Control view &&
-                 tab.Editor is not { HasUnsavedChanges: true } && tab.Editor?.PendingSave is not { IsCompleted: false })
-        {
-            view.DataContext = document.Model;
-        }
         ActiveMainTab = tab;
+        ReportSelection();
     }
 
     private IReadOnlyList<Control> BuildTabMenu(MainTab tab) => TabMenu.BuildItems(
@@ -351,76 +363,28 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
     [RelayCommand]
     private Task CloseAllTabsAsync() => CloseTabsAsync(MainTabs.ToArray());
 
-    public Task<bool> ConfirmExitAsync() => CloseTabsAsync(MainTabs.ToArray(), checkOnly: true);
-
-    private async Task<bool> CloseTabsAsync(IReadOnlyList<MainTab> targets, MainTab? keep = null, bool checkOnly = false)
+    public Task<bool> ConfirmExitAsync()
     {
-        await _tabCloseGate.WaitAsync();
-        try
-        {
-            // 每次等待后从头复核。前一页确认放弃后，用户可能在另一页保存期间继续编辑它。
-            var discarded = new Dictionary<MainTab, (IEditableTab Editor, long Version)>();
-            while (true)
-            {
-                if (keep is not null && !MainTabs.Contains(keep)) return false;
-                var tab = targets.FirstOrDefault(NeedsDecision);
-                if (tab is null) break;
-                if (!await ResolveDraftAsync(tab, discarded)) return false;
-            }
-            if (checkOnly) return MainTabs.SequenceEqual(targets);
-            if (keep is not null) ActiveMainTab = keep;
-            foreach (var tab in targets) RemoveMainTab(tab);
-            return true;
-
-            bool NeedsDecision(MainTab tab)
-            {
-                if (tab.Editor is not { } editor || !MainTabs.Contains(tab)) return false;
-                if (editor.PendingSave is { IsCompleted: false }) return true;
-                return editor.HasUnsavedChanges && (!discarded.TryGetValue(tab, out var approved) ||
-                    !ReferenceEquals(approved.Editor, editor) || approved.Version != editor.DraftVersion);
-            }
-        }
-        finally
-        {
-            _tabCloseGate.Release();
-        }
+        var pages = _navigation.Views.ToArray();
+        return _navigation.Closing.ExecuteAsync(pages.Select(page =>
+            new CloseTarget(page, MainTabs.FirstOrDefault(tab => tab.Content == page)?.Title ?? "")).ToArray(),
+            CloseReason.Exit, ConfirmAsync, () => pages.SequenceEqual(_navigation.Views), () => Task.CompletedTask);
     }
 
-    private async Task<bool> ResolveDraftAsync(MainTab tab,
-        Dictionary<MainTab, (IEditableTab Editor, long Version)> discarded)
-    {
-        var editor = tab.Editor!;
-        try
-        {
-            if (editor.PendingSave is { IsCompleted: false } pending)
+    private Task<TabCloseChoice> ConfirmAsync(string title, string message) =>
+        ConfirmTabCloseAsync?.Invoke(title, message) ?? Task.FromResult(TabCloseChoice.Cancel);
+
+    private Task<bool> CloseTabsAsync(IReadOnlyList<MainTab> targets, MainTab? keep = null) =>
+        _navigation.Closing.ExecuteAsync(targets.Select(tab => new CloseTarget((Control)tab.Content, tab.Title)).ToArray(),
+            targets.Count == 1 ? CloseReason.Single : CloseReason.Batch, ConfirmAsync,
+            () => (keep == null || MainTabs.Contains(keep)) && targets.All(MainTabs.Contains),
+            async () =>
             {
-                await pending;
-                if (!ReferenceEquals(tab.Editor, editor) || !editor.HasUnsavedChanges) return true;
-            }
-            else
-            {
-                if (!editor.HasUnsavedChanges) return true;
-                if (ConfirmTabCloseAsync is null) return false;
-                var version = editor.DraftVersion;
-                var choice = await ConfirmTabCloseAsync(tab.Title, editor.ClosePrompt);
-                if (choice == TabCloseChoice.Cancel) return false;
-                if (!ReferenceEquals(tab.Editor, editor) || editor.DraftVersion != version ||
-                    editor.PendingSave is { IsCompleted: false }) return true;
-                if (choice == TabCloseChoice.Discard)
-                {
-                    discarded[tab] = (editor, version);
-                    return true;
-                }
-                if (await editor.SaveChangesAsync() && !editor.HasUnsavedChanges) return true;
-            }
-        }
-        catch (Exception error)
-        {
-            DigitalWorkstation.Core.Common.Logger.Error(error, "Failed to close the tab.", nameof(MainWindowViewModel));
-        }
-        if (MainTabs.Contains(tab)) ActiveMainTab = tab;
-        return false;
-    }
+                if (keep != null) ActiveMainTab = keep;
+                foreach (var tab in targets) RemoveMainTab(tab);
+                // 在等待异步清理前先撤销整批实例，避免新打开的页复用待释放对象。
+                await Task.WhenAll(targets.Select(tab => _navigation.ReleaseAsync(tab.ViewId, tab.DocumentId).AsTask()));
+            });
 
     private void RemoveMainTab(MainTab tab)
     {
@@ -429,13 +393,12 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
         if (ActiveMainTab == tab)
             ActiveMainTab = index > 0 ? MainTabs[index - 1] : MainTabs.ElementAtOrDefault(1);
         MainTabs.RemoveAt(index);
-        _navigation.Release(tab.ViewId, tab.DocumentId);
     }
 
-    public async Task<bool> CloseDocumentsAsync(string viewId)
+    public async Task<bool> CloseAsync(string viewId, string? documentId, bool all)
     {
-        var documents = MainTabs.Where(tab => tab.ViewId == viewId && tab.DocumentId is not null).ToArray();
-        return await CloseTabsAsync(documents);
+        var documents = MainTabs.Where(tab => tab.ViewId == viewId && (all ? tab.DocumentId != null : tab.DocumentId == documentId)).ToArray();
+        return documents.Length > 0 && await CloseTabsAsync(documents);
     }
     /// <summary>
     ///     点击 AuxiliaryPanel tab：面板收起时 ShellLayoutState 拒绝（状态不变，本方法直接返回）
@@ -450,6 +413,7 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
         }
 
         ApplyLayout(next);
+        _navigation.ReportActive(this, tab.Id);
     }
 
     /// <summary>
@@ -465,6 +429,7 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
         }
 
         ApplyLayout(next);
+        _navigation.ReportActive(this, tab.Id);
     }
 
     /// <summary>
@@ -594,6 +559,10 @@ public partial class MainWindowViewModel : ObservableObject, IWorkspaceCloseGuar
         SideBarContent = side;
         AuxiliaryContent = auxiliary;
         BottomContent = bottom;
+        var active = _navigation.Current.ViewId;
+        if (active == null || (active != ActiveMainTab?.ViewId && (side == null || active != next.SideBar.ContentFor) &&
+            (auxiliary == null || active != next.AuxiliaryPanel.ActiveTab) && (bottom == null || active != next.BottomPanel.ActiveTab)))
+            ReportSelection();
 
         if (persist)
             _persistence.ScheduleSave(ShellLayoutConfiguration.Capture(next, nextAlignment));

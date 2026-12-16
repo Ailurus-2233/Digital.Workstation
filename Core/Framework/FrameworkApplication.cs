@@ -102,16 +102,19 @@ public abstract class FrameworkApplication : PrismApplication
             Container.Resolve<ShellContributionCatalog>().PrepareUnowned();
             var window = CurrentLayout.CreateMainWindow(Container);
             _workspace = window;
-            Lifetime.Bind(window, () =>
+            WorkspaceBounds? bounds = null;
+            Lifetime.Bind(window, async () =>
             {
-                try { (CurrentLayout as ILayoutBinder)?.Unbind(window); }
-                finally { Container.Resolve<WorkspaceNavigation>().Dispose(); }
+                try { bounds?.Dispose(); }
+                catch (Exception error) { Logger.Error(error, "Window snapshot failed", nameof(FrameworkApplication)); }
+                try { await Container.Resolve<WorkspaceNavigation>().DisposeAsync(); }
+                finally { (CurrentLayout as ILayoutBinder)?.Unbind(window); }
             });
             _windowManager!.AttachMainWindow(window);
             if (CurrentLayout is ILayoutBinder binder) binder.Bind(window, Container);
             if (_isShuttingDown || Lifetime.State != DigitalWorkstation.Core.Abstractions.Services.ApplicationState.Starting) return;
             if (Attribute.GetCustomAttribute(CurrentLayout.GetType(), typeof(LayoutAttribute)) is LayoutAttribute layout)
-                _ = new WorkspaceBounds(window, layout.Id, Container.Resolve<DigitalWorkstation.Core.Services.Persistence.ConfigurationPersistence>());
+                bounds = new WorkspaceBounds(window, layout.Id, Container.Resolve<DigitalWorkstation.Core.Services.Persistence.ConfigurationPersistence>());
             Lifetime.Ready();
             progressEvent.Publish(new StartupProgress(StartupPhase.Ready, null, total, total));
             _splashVisible = false;
@@ -197,7 +200,9 @@ public abstract class FrameworkApplication : PrismApplication
         containerRegistry.RegisterSingleton<ICommandDispatcher, CommandDispatcher>();
         containerRegistry.RegisterSingleton<ShellContributionCollector>();
         containerRegistry.RegisterSingleton<WorkspaceNavigation>();
-        containerRegistry.RegisterSingleton(typeof(DigitalWorkstation.Core.Abstractions.Services.IWorkspaceNavigation),
+        containerRegistry.RegisterSingleton(typeof(DigitalWorkstation.Core.Abstractions.Services.IActivityContext),
+            provider => provider.Resolve<WorkspaceNavigation>());
+        containerRegistry.RegisterSingleton(typeof(DigitalWorkstation.Core.Abstractions.Services.IViewNavigationService),
             provider => provider.Resolve<WorkspaceNavigation>());
 
         // 框架声明仍归 Framework，稳定设置 Id 与资源来源保持不变。

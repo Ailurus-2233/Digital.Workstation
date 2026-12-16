@@ -1,3 +1,4 @@
+using DigitalWorkstation.Core.Abstractions.Services;
 using DigitalWorkstation.MailReader.Inbox;
 using Avalonia.Controls;
 
@@ -10,12 +11,11 @@ public partial class MailReadingView : UserControl
     internal MailReadingView(MailReadingViewModel reader)
     {
         InitializeComponent();
-        Page.DataContext = reader;
+        DataContext = Page.DataContext = reader;
         AttachedToVisualTree += (_, _) => reader.Activate();
         DetachedFromVisualTree += (_, _) => reader.Deactivate();
-        DataContextChanged += (_, _) =>
+        reader.DocumentOpened += () =>
         {
-            reader.SetDocument(DataContext as MailMessage);
             Recipients.IsChecked = false;
             CcRecipients.IsChecked = false;
             Page.ScrollToHome();

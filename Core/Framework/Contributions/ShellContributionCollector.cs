@@ -32,6 +32,8 @@ public class ShellContributionCollector(ShellContributionCatalog catalog, Settin
     /// <summary>
     ///     收集模块贡献的全部 MainContent 主视图
     /// </summary>
+    public FeatureViews GetFeatureViews() => FeatureViews.Create(GetToolViews(), GetMainViews());
+
     public IReadOnlyList<IMainViewContribution> GetMainViews()
     {
         return catalog.Get<IMainViewContribution>().ToArray();

@@ -6,14 +6,16 @@ using DigitalWorkstation.Core.Services.Persistence;
 
 namespace DigitalWorkstation.Core.Framework.Windows;
 
-internal sealed class WorkspaceBounds
+internal sealed class WorkspaceBounds : IDisposable
 {
     private sealed record Snapshot(int Version, int X, int Y, double Width, double Height, bool Maximized);
     private readonly DebouncedJsonFile<Snapshot>? _file;
     private Snapshot? _normal;
+    private readonly Window owner;
 
     internal WorkspaceBounds(Window window, string id, ConfigurationPersistence persistence)
     {
+        owner = window;
         if (string.IsNullOrWhiteSpace(id) || id.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('_' or '-' or '.'))
             || id.EndsWith('.')) return;
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -33,16 +35,30 @@ internal sealed class WorkspaceBounds
             Logger.Error(error, "Window position unavailable", nameof(WorkspaceBounds));
         }
         _file = persistence.CreateFile<Snapshot>(path, options);
-        window.Opened += (_, _) =>
-        {
-            Capture(window);
-            window.PositionChanged += (_, _) => Capture(window);
-            window.Resized += (_, _) => Capture(window);
-            window.PropertyChanged += (_, e) =>
-            {
-                if (e.Property == Window.WindowStateProperty) Capture(window);
-            };
-        };
+        window.Opened += Opened;
+    }
+
+    private void Opened(object? sender, EventArgs args)
+    {
+        Capture(owner);
+        owner.PositionChanged += Changed;
+        owner.Resized += Changed;
+        owner.PropertyChanged += PropertyChanged;
+    }
+
+    private void Changed(object? sender, EventArgs args) => Capture(owner);
+    private void PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (args.Property == Window.WindowStateProperty) Capture(owner);
+    }
+
+    public void Dispose()
+    {
+        owner.Opened -= Opened;
+        owner.PositionChanged -= Changed;
+        owner.Resized -= Changed;
+        owner.PropertyChanged -= PropertyChanged;
+        Capture(owner);
     }
 
     private void Restore(Window window, Snapshot value)
