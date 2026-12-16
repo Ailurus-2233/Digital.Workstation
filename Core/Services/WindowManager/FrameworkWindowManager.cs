@@ -47,7 +47,7 @@ public class FrameworkWindowManager : IWindowManager, IMainWindowManager
         var type = window.GetType();
         if (!_windowMap.TryAdd(type, window))
             throw new InvalidOperationException($"Window of type {type} is already registered.");
-        window.Closing += (_, _) => { _windowMap.Remove(type); };
+        window.Closed += (_, _) => { _windowMap.Remove(type); };
     }
 
     /// <summary>
@@ -155,11 +155,9 @@ public class FrameworkWindowManager : IWindowManager, IMainWindowManager
             throw new KeyNotFoundException($"No window of type {type} is currently open.");
     }
 
-    public void HandleMainWindow()
+    public void AttachMainWindow(Window window)
     {
-        var app = Application.Current as PrismApplication;
-        var currentMainWindow = app?.MainWindow;
-        _mainWindow = currentMainWindow as Window;
+        _mainWindow = window;
         if (_mainWindow != null && !_windowMap.ContainsKey(_mainWindow.GetType()))
             InitializeWindow(_mainWindow);
         else

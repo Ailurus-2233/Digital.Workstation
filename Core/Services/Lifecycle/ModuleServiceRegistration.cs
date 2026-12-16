@@ -8,7 +8,7 @@ namespace DigitalWorkstation.Core.Services.Lifecycle;
 public static class ModuleServiceRegistration
 {
     public static void RegisterModuleService<TService>(this IContainerRegistry registry)
-        where TService : class, IModuleService
+        where TService : class, IExtensionService
     {
         var batch = ContributionBatch.Current
             ?? throw new InvalidOperationException("Module services must be registered during module initialization.");

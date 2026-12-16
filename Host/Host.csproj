@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Framework/Framework.csproj" />
+    <BuiltIn Include="../Modules/*/*.csproj;../Layouts/*/*.csproj" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)builtins.txt" LogicalName="builtins.txt" />
+  </ItemGroup>
+  <Target Name="GenerateBuiltIns" BeforeTargets="PrepareForBuild">
+    <MSBuild Projects="@(BuiltIn)" Targets="DescribeBuiltIn">
+      <Output TaskParameter="TargetOutputs" ItemName="Entries" />
+    </MSBuild>
+    <WriteLinesToFile File="$(IntermediateOutputPath)builtins.txt" Lines="@(Entries)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+</Project>

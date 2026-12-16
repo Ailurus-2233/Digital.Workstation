@@ -1,19 +1,19 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Styling;
 using DigitalWorkstation.Core.Framework.Windows;
 
-namespace DigitalWorkstation.DashBoard.Views.Windows;
+namespace DigitalWorkstation.Host.Views.Windows;
 
-public partial class DashBoardWindow : Window, IStartupWindowTransition
+public partial class StartupWindow : Window, IStartupWindowTransition
 {
     private static readonly TimeSpan ReadyHold = TimeSpan.FromMilliseconds(650);
     private static readonly TimeSpan FadeDuration = TimeSpan.FromMilliseconds(240);
     private readonly CancellationTokenSource _closed = new();
     private Task _fadeIn = Task.CompletedTask;
 
-    public DashBoardWindow()
+    public StartupWindow()
     {
         InitializeComponent();
     }

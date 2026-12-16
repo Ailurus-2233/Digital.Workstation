@@ -1,19 +1,19 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DigitalWorkstation.Core.Common.Events;
-using DigitalWorkstation.DashBoard.Resources;
+using DigitalWorkstation.Host.Resources;
 
-namespace DigitalWorkstation.DashBoard.ViewModels.Windows;
+namespace DigitalWorkstation.Host.ViewModels.Windows;
 
 /// <summary>
 ///     启动台进度窗 ViewModel：订阅启动进度与模块失败事件，显示阶段名、当前模块名与 i/N；
 ///     模块失败时显示错误详情，"继续/退出"按钮把决策发布回启动序列
 /// </summary>
-public partial class DashBoardWindowViewModel : ObservableObject
+public partial class StartupWindowViewModel : ObservableObject
 {
     private readonly IEventAggregator _eventAggregator;
 
-    public DashBoardWindowViewModel(IEventAggregator eventAggregator)
+    public StartupWindowViewModel(IEventAggregator eventAggregator)
     {
         _eventAggregator = eventAggregator;
         eventAggregator.GetEvent<StartupProgressEvent>().Subscribe(OnProgress, ThreadOption.UIThread, true);
@@ -21,7 +21,7 @@ public partial class DashBoardWindowViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    private string _phaseText = DashBoardResources.SplashStartingText;
+    private string _phaseText = HostResources.SplashStartingText;
 
     [ObservableProperty]
     private string _moduleText = string.Empty;
@@ -46,18 +46,22 @@ public partial class DashBoardWindowViewModel : ObservableObject
         IsFailed = false;
         PhaseText = progress.Phase switch
         {
-            StartupPhase.CoreServices => DashBoardResources.SplashPhaseCoreServices,
-            StartupPhase.LoadingModules => DashBoardResources.SplashPhaseLoadingModules,
-            StartupPhase.Ready => DashBoardResources.SplashPhaseReady,
+            StartupPhase.CoreServices => HostResources.SplashPhaseCoreServices,
+            StartupPhase.LoadingModules => HostResources.SplashPhaseLoadingModules,
+            StartupPhase.Ready => HostResources.SplashPhaseReady,
             _ => PhaseText
         };
         UpdateProgress(progress);
     }
 
+    [ObservableProperty]
+    private bool _canContinue = true;
+
     private void OnModuleFailed(ModuleLoadFailure failure)
     {
+        CanContinue = failure.CanContinue;
         IsFailed = true;
-        PhaseText = DashBoardResources.SplashPhaseFailed;
+        PhaseText = HostResources.SplashPhaseFailed;
         UpdateProgress(new StartupProgress(StartupPhase.LoadingModules, failure.ModuleName, failure.ModuleIndex, failure.ModuleCount));
         ErrorMessage = failure.ErrorMessage;
     }

@@ -9,7 +9,7 @@ public sealed class NotifyPanelModule : IModule
     public void RegisterTypes(IContainerRegistry registry)
     {
         registry.Register<NotifyPanelView>();
-        registry.RegisterShellContribution<NotificationBubble, NotificationBubble>();
+        registry.RegisterShellContribution<Avalonia.Controls.Control, NotificationBubble>();
         registry.RegisterSingleton<NotifyPanelViewModel>();
         registry.RegisterShellContribution<ToolViewContribution>(provider => new ToolViewContribution
         {

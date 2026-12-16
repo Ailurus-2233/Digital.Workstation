@@ -1,10 +1,6 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using DigitalWorkstation.Core.Common;
-using DigitalWorkstation.Core.Framework.Layout;
-using DigitalWorkstation.Core.Framework.Settings;
-using DigitalWorkstation.Core.Services.Settings;
-
 namespace DigitalWorkstation.Launcher;
 
 /// <summary>
@@ -23,19 +19,7 @@ public static class Launcher
     public static void Initialize()
     {
         AssemblyLoader.Initialize();
-        // Release 下 native 库被归入 runtimes/<rid>/native/，默认 probing 找不到，
-        // 注册 DllImportResolver 并立即预加载，让后续 P/Invoke 命中已加载的 handle。
-        // 此处只引用 Launcher 自身程序集，不会触发 Avalonia/SkiaSharp 加载。
-        AssemblyLoader.RegisterNativeResolvers();
-        AssemblyLoader.PreloadNativeLibraries();
-        InitializeCore();
     }
-
-    private static void InitializeCore()
-    {
-        // TODO 添加初始化逻辑
-    }
-
 
     /// <summary>
     ///     启动器运行主函数，启动核心程序
@@ -53,25 +37,23 @@ public static class Launcher
     /// <summary>
     ///     独立方法启动 Avalonia：
     ///     保证 Avalonia 类型的 JIT 延迟到 AssemblyLoader.Initialize() 之后，
-    ///     此时引导程序集已预加载、AssemblyResolve 已注册。
+    ///     此时已注册运行时解析器。
     /// </summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void RunAvalonia(string[] args)
     {
         var builder = BuildAvaloniaApp();
-        // AppBuilder 构造完毕说明 Avalonia 程序集已全部加载完毕，
-        // 此时引用 SkiaSharp/HarfBuzzSharp 类型是安全的，为它们注册 native 解析器。
-        AssemblyLoader.RegisterNativeResolversForAvalonia();
         builder.StartWithClassicDesktopLifetime(args);
     }
 
-    public static AppBuilder BuildAvaloniaApp() => BuildAvaloniaApp(SettingsService.FilePath);
-
-    internal static AppBuilder BuildAvaloniaApp(string settingsPath)
+    public static AppBuilder BuildAvaloniaApp()
     {
-        return LayoutApplicationLoader.Configure(LayoutSetting.ReadForStartup(settingsPath))
+        var builder = AppBuilder.Configure<DigitalWorkstation.Host.WorkstationApplication>()
             .UsePlatformDetect()
-            .LogToTrace()
-            .WithDeveloperTools();
+            .LogToTrace();
+#if DEBUG
+        if (System.Diagnostics.Debugger.IsAttached) builder.WithDeveloperTools();
+#endif
+        return builder;
     }
 }

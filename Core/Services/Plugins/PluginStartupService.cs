@@ -137,19 +137,12 @@ public sealed class PluginStartupService
     {
         var path = Path.GetFullPath(assemblyPath);
         var basePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppContext.BaseDirectory));
-#if DEBUG
-        if (!string.Equals(Path.GetDirectoryName(path), basePath, StringComparison.OrdinalIgnoreCase) ||
-            !path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Only plugin assemblies in the application directory can be removed.");
-        return path;
-#else
         var pluginsRoot = Path.Combine(basePath, "plugins");
         var directory = Path.GetDirectoryName(path)!;
         if (!string.Equals(Path.GetDirectoryName(directory), pluginsRoot, StringComparison.OrdinalIgnoreCase) ||
             !path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Only isolated plugin directories can be removed.");
         return directory;
-#endif
     }
 
     private void ProcessRemovals()
@@ -164,17 +157,12 @@ public sealed class PluginStartupService
                     var target = ValidateRemovalPath(path);
                     if (File.Exists(path) && !PluginDiscovery.IsPluginAssembly(path))
                         throw new IOException("Removal target is not a plugin assembly.");
-#if !DEBUG
                     var parent = Directory.GetParent(target)!;
                     if (parent.Exists && (parent.Attributes & FileAttributes.ReparsePoint) != 0)
                         throw new IOException("Plugin root must not be a link.");
-#endif
                     // 不跟随链接删除；只允许应用当前发布目录内的插件。
                     if (File.Exists(target) && (File.GetAttributes(target) & FileAttributes.ReparsePoint) != 0)
                         throw new IOException("Plugin removal target must not be a link.");
-#if DEBUG
-                    File.Delete(target);
-#else
                     if (Directory.Exists(target))
                     {
                         var directory = new DirectoryInfo(target);
@@ -184,7 +172,6 @@ public sealed class PluginStartupService
                             throw new IOException("Plugin removal directory must not contain links.");
                         Directory.Delete(target, recursive: true);
                     }
-#endif
                     Logger.Information("Plugin files removed: " + target, nameof(PluginStartupService));
                 }
                 catch (Exception exception)
@@ -204,7 +191,8 @@ public sealed class PluginStartupService
     {
         lock (_gate)
         {
-            _plugins[plugin.Name] = new PluginStartupInfo(plugin.Name, plugin.AssemblyPath,
+            var recordId = plugin.AssemblyPath + "|" + plugin.Name;
+            _plugins[recordId] = new PluginStartupInfo(recordId, plugin.AssemblyPath,
                 _startupValues.GetValueOrDefault(plugin.Key, true), loaded, plugin.Error?.Message)
                 { Name = plugin.DisplayName, Key = plugin.Key };
         }

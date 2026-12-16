@@ -8,7 +8,6 @@ namespace DigitalWorkstation.Core.Services.Plugins;
 /// <summary>每插件独立解析私有依赖（Debug 也解析宿主依赖清单之外的插件库）；共享契约返回宿主已经使用的实际程序集实例。</summary>
 internal sealed class PluginLoadContext : AssemblyLoadContext
 {
-    // Launcher uses this prefix to keep its global resolver outside plugin contexts.
     internal const string ContextNamePrefix = "DigitalWorkstation.Plugin:";
     private const string SharedResourceName = "DigitalWorkstation.Core.Services.Plugins.SharedAssemblies";
     private static readonly string[] SharedPatterns = ReadSharedPatterns();
@@ -19,13 +18,11 @@ internal sealed class PluginLoadContext : AssemblyLoadContext
     private readonly AssemblyDependencyResolver _resolver;
     private readonly ConcurrentDictionary<string, Assembly> _shared = new(StringComparer.OrdinalIgnoreCase);
 
-    internal PluginLoadContext(string assemblyPath, IReadOnlyCollection<Assembly> sharedModules)
+    internal PluginLoadContext(string assemblyPath)
         : base(ContextNamePrefix + Path.GetFileNameWithoutExtension(assemblyPath), isCollectible: false)
     {
         _directory = Path.GetDirectoryName(Path.GetFullPath(assemblyPath))!;
         _resolver = new AssemblyDependencyResolver(assemblyPath);
-        foreach (var assembly in sharedModules)
-            _shared.TryAdd(assembly.GetName().Name!, assembly);
     }
 
     protected override Assembly? Load(AssemblyName assemblyName)
@@ -99,11 +96,7 @@ internal sealed class PluginLoadContext : AssemblyLoadContext
 
     private static Assembly ResolveHostAssembly(AssemblyName name)
     {
-        var loaded = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assembly =>
-            GetLoadContext(assembly) is not PluginLoadContext &&
-            string.Equals(assembly.GetName().Name, name.Name, StringComparison.OrdinalIgnoreCase));
-        // Launcher may preload host assemblies with LoadFile; reuse them to preserve contract identities.
-        return loaded ?? Default.LoadFromAssemblyName(name);
+        return Default.LoadFromAssemblyName(name);
     }
 
     private static bool Matches(string name, string pattern) => pattern.EndsWith('*')

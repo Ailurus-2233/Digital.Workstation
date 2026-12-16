@@ -19,13 +19,14 @@ namespace DigitalWorkstation.MailReader.Inbox;
 
 /// <summary>Owns one account and one in-flight refresh. Network/MIME work runs off the UI thread;
 /// only a complete snapshot for the current generation can replace the visible inbox.</summary>
-public sealed partial class MailService : ObservableObject, IModuleService
+public sealed partial class MailService : ObservableObject, IExtensionService
 {
     private readonly ISettingsService _settings;
     private readonly INetworkService? _network;
     private readonly INotifyService? _notifications;
     private readonly ICredentialStore _credentials;
     private readonly IEventAggregator _events;
+
     private readonly Func<ImapClient> _createClient;
     private readonly Func<Pop3Client> _createPop3Client;
     private readonly IMailCache? _cache;
@@ -92,6 +93,19 @@ public sealed partial class MailService : ObservableObject, IModuleService
     public bool ShowInboxWarning => HasMessages && InboxFeedback.Length > 0;
     public bool HasSelectedMessage => SelectedMessage is not null;
     public string AccountDisplay => $"{_account.Protocol} · {_account.Username} · {_account.Server}";
+
+    Task IExtensionService.StartAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Start();
+        return Task.CompletedTask;
+    }
+
+    Task IExtensionService.StopAsync(CancellationToken cancellationToken)
+    {
+        Stop();
+        return Task.CompletedTask;
+    }
 
     public void Start()
     {

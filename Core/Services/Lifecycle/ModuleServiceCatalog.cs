@@ -17,7 +17,7 @@ public sealed class ModuleServiceCatalog(IContainerProvider provider) : IDisposa
     private bool _disposed;
 
     internal void Register<TService>(IContainerRegistry registry, ContributionBatch batch)
-        where TService : class, IModuleService
+        where TService : class, IExtensionService
     {
         lock (_gate)
         {
@@ -39,83 +39,78 @@ public sealed class ModuleServiceCatalog(IContainerProvider provider) : IDisposa
         }
     }
 
-    internal void Start(ContributionBatch batch, string ownerKey, bool isPlugin)
+    internal async Task StartAsync(ContributionBatch batch, string ownerKey, bool isPlugin, CancellationToken token)
     {
-        // 与贡献登记共用闸门，先关登记再取快照；不在目录锁内等待批次锁。
         batch.CloseRegistration();
+        Registration[] entries;
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!_startedBatches.Add(batch))
-                throw new InvalidOperationException($"Module services for {batch.Name} have already been started.");
+            if (!_startedBatches.Add(batch)) throw new InvalidOperationException(batch.Name);
+            entries = _registrations.Where(item => item.Batch == batch).ToArray();
+        }
+        foreach (var entry in entries)
+        {
+            token.ThrowIfCancellationRequested();
+            var service = (IExtensionService)provider.Resolve(entry.Type);
+            lock (_gate)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                _started.Add(new(entry, service, ownerKey, isPlugin));
+            }
+            await service.StartAsync(token);
+            Logger.Information($"Started {ownerKey}", nameof(ModuleServiceCatalog));
+        }
+    }
 
+    internal async Task StopAsync(ContributionBatch? batch = null)
+    {
+        StartedService[] targets;
+        lock (_gate)
+        {
+            if (batch == null) _disposed = true;
+            targets = _started.Where(x => batch == null || x.Registration.Batch == batch).Reverse().ToArray();
+            foreach (var target in targets) _started.Remove(target);
+        }
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var item in targets)
+        {
+            var remaining = 15000 - (int)timer.ElapsedMilliseconds;
+            var stop = new CancellationTokenSource();
             try
             {
-                foreach (var registration in _registrations.Where(item => item.Batch == batch).ToArray())
-                {
-                    ObjectDisposedException.ThrowIf(_disposed, this);
-                    var service = (IModuleService)provider.Resolve(registration.Type);
-                    // 先接管停止责任：Start 部分执行后抛异常也必须清理。
-                    _started.Add(new StartedService(registration, service, ownerKey, isPlugin));
-                    service.Start();
-                    ObjectDisposedException.ThrowIf(_disposed, this);
-                    Logger.Information(
-                        $"{(isPlugin ? "Plugin" : "Module")} service started: {ownerKey}",
-                        nameof(ModuleServiceCatalog));
-                }
+                if (remaining <= 0) stop.Cancel();
+                var token = stop.Token;
+                var task = Task.Run(() => item.Service.StopAsync(token));
+                _ = task.ContinueWith(t => _ = t.Exception, CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+                await task.WaitAsync(TimeSpan.FromMilliseconds(Math.Clamp(remaining, 0, 5000)));
             }
-            catch
+            catch (Exception error)
             {
-                batch.Reject();
-                Stop(batch);
-                throw;
+                Logger.Error(error, $"Stop failed for {item.OwnerKey} after {timer.ElapsedMilliseconds} ms", nameof(ModuleServiceCatalog));
+                _ = CancelAndDisposeAsync(stop, item.OwnerKey);
+                continue;
             }
+            stop.Dispose();
         }
     }
 
-    internal void Stop(ContributionBatch batch)
+    private static async Task CancelAndDisposeAsync(CancellationTokenSource source, string owner)
     {
-        lock (_gate)
+        try { await source.CancelAsync(); }
+        catch (Exception error)
         {
-            // Stop 可能触发退出并重入 Dispose，每次重新寻找仍由本批负责的实例。
-            int index;
-            while ((index = _started.FindLastIndex(item => item.Registration.Batch == batch)) >= 0)
-                StopAt(index);
+            Logger.Error(error, $"Cancellation failed for {owner}", nameof(ModuleServiceCatalog));
+        }
+        finally
+        {
+            source.Dispose();
         }
     }
 
-    public void Dispose()
-    {
-        lock (_gate)
-        {
-            if (_disposed) return;
-            _disposed = true;
-            while (_started.Count > 0)
-                StopAt(_started.Count - 1);
-        }
-    }
-
-    // 停止前移除责任，异常或重复退出不会阻止后续服务清理，也不会再次 Stop 同一实例。
-    private void StopAt(int index)
-    {
-        var started = _started[index];
-        _started.RemoveAt(index);
-        var registration = started.Registration;
-        try
-        {
-            started.Service.Stop();
-            Logger.Information(
-                $"{(started.IsPlugin ? "Plugin" : "Module")} service stopped: {started.OwnerKey}",
-                nameof(ModuleServiceCatalog));
-        }
-        catch (Exception exception)
-        {
-            Logger.Error(exception,
-                $"Failed to stop {(started.IsPlugin ? "plugin" : "module")} service: {started.OwnerKey}",
-                nameof(ModuleServiceCatalog));
-        }
-    }
+    public void Dispose() => _ = StopAsync();
 
     private sealed record Registration(Type Type, ContributionBatch Batch);
-    private sealed record StartedService(Registration Registration, IModuleService Service, string OwnerKey, bool IsPlugin);
+    private sealed record StartedService(Registration Registration, IExtensionService Service, string OwnerKey, bool IsPlugin);
 }
