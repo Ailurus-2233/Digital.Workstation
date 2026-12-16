@@ -28,7 +28,7 @@ public sealed class BuiltInCatalog(Assembly host)
 
     public void ValidateProduct(string root)
     {
-        var launcher = Path.Combine(root, "Launcher.dll");
+        var launcher = Path.Combine(root, "DigitalWorkstation.dll");
         foreach (var path in Directory.EnumerateFiles(Path.Combine(root, "core"), "DigitalWorkstation.Core.*.dll")
                      .Prepend(launcher))
         {
