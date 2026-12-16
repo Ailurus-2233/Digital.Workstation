@@ -1,3 +1,6 @@
+using DigitalWorkstation.Core.Framework.Resources;
+using DigitalWorkstation.Core.UIPackage;
+using DigitalWorkstation.Core.Framework.Commands;
 using DigitalWorkstation.Core.Abstractions.Layout;
 using DigitalWorkstation.Core.Services.Layout;
 using Avalonia;
@@ -27,7 +30,8 @@ public abstract class FrameworkWindow : UrsaWindow
 
     private readonly FrameworkWindowTheme _theme = new();
     private readonly ContentControl _layoutHost = new();
-    private readonly CommandPalette _palette = new();
+    private readonly CommandPalette _palette = new(FrameworkResources.CommandPaletteWatermark,
+        FrameworkResources.NoMatchingCommands, (error, id) => Logger.Error(error, id, nameof(CommandPalette)));
     private readonly Panel _layers = new();
 
     protected FrameworkWindow()
@@ -97,27 +101,7 @@ public abstract class FrameworkWindow : UrsaWindow
     ///     机制在 Framework、接线在 shell 模块（同 LayoutPersistence 惯例），shell 收集命令后调用一次；
     ///     Gesture 文本无法解析时记日志跳过
     /// </summary>
-    public void RegisterCommandGestures(IEnumerable<ICommandContribution> commands)
-    {
-        foreach (var command in commands)
-        {
-            if (command.Gesture is not { Length: > 0 } gestureText)
-            {
-                continue;
-            }
-            KeyGesture gesture;
-            try
-            {
-                gesture = KeyGesture.Parse(gestureText);
-            }
-            catch (FormatException exception)
-            {
-                Logger.Warning(
-                    $"Unable to parse gesture \"{gestureText}\" for command \"{command.Title}\" ({exception.Message}); skipping",
-                    nameof(FrameworkWindow));
-                continue;
-            }
-            KeyBindings.Add(new KeyBinding { Gesture = gesture, Command = command.Command });
-        }
-    }
+    public void RegisterCommandGestures(IEnumerable<ICommandContribution> commands,
+        Func<(string? Feature, string? View)> context) =>
+        WindowGestures.Bind(this, commands, context, "Workstation");
 }

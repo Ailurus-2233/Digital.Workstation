@@ -8,7 +8,7 @@ using DigitalWorkstation.Core.Abstractions.Settings;
 using DigitalWorkstation.Core.Abstractions.WindowManager;
 using DigitalWorkstation.Core.Common;
 using DigitalWorkstation.Core.Services.Contributions;
-using DigitalWorkstation.Core.Services.Layout;
+
 using DigitalWorkstation.Core.Services.Persistence;
 using DigitalWorkstation.Core.Services.Plugins;
 using DigitalWorkstation.Core.Services.Settings;
@@ -22,8 +22,7 @@ namespace DigitalWorkstation.Core.Services;
 public sealed class BasicServices(
     SettingsService settings,
     PluginStartupService plugins,
-    ConfigurationPersistence persistence,
-    LayoutPersistence layout) : IDisposable
+    ConfigurationPersistence persistence) : IDisposable
 {
     private bool _started;
     private bool _disposed;
@@ -36,7 +35,7 @@ public sealed class BasicServices(
         registry.RegisterSingleton<ShellContributionCatalog>();
         registry.RegisterSingleton<SettingCatalog>();
         registry.RegisterSingleton<ConfigurationPersistence>();
-        registry.RegisterSingleton<LayoutPersistence>();
+
         registry.RegisterSingleton<PluginStartupService>();
         registry.RegisterSingleton<SettingsService>();
         registry.RegisterSingleton<NotifyService>();
@@ -57,8 +56,6 @@ public sealed class BasicServices(
         if (_started) return;
         settings.Load();
         plugins.Load();
-        // 提前准备布局写入器，统一纳入配置保存生命周期。
-        _ = layout;
         _started = true;
         Logger.Information("Basic services started", nameof(BasicServices));
     }

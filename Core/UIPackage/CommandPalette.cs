@@ -6,9 +6,9 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using DigitalWorkstation.Core.Abstractions.Commands;
-using DigitalWorkstation.Core.Framework.Resources;
 
-namespace DigitalWorkstation.Core.Framework.Windows;
+
+namespace DigitalWorkstation.Core.UIPackage;
 
 /// <summary>
 ///     命令面板：窗口顶部居中的命令检索浮层。搜索框 + 列表 + 子串过滤（不区分大小写，
@@ -28,15 +28,17 @@ public class CommandPalette : Border
     ///     最近执行的命令 Id，新者在前；只在内存中，重启即清
     /// </summary>
     private readonly List<string> _recentIds = [];
+    private readonly Action<Exception, string> _reportFailure;
     private TopLevel? _topLevel;
 
-    public CommandPalette()
+    public CommandPalette(string watermark, string emptyText, Action<Exception, string> reportFailure)
     {
         IsVisible = false;
+        _reportFailure = reportFailure;
         _input = new TextBox
         {
             Classes = { "command-input" },
-            Watermark = FrameworkResources.CommandPaletteWatermark
+            Watermark = watermark
         };
         _list = new ListBox
         {
@@ -48,7 +50,7 @@ public class CommandPalette : Border
         {
             Classes = { "placeholder" },
             Margin = new Thickness(0, 8, 0, 12),
-            Text = FrameworkResources.NoMatchingCommands
+            Text = emptyText
         };
         Grid.SetRow(_list, 1);
         Grid.SetRow(_emptyState, 1);
@@ -233,15 +235,25 @@ public class CommandPalette : Border
         Close();
     }
 
-    private void ExecuteSelected()
+    private async void ExecuteSelected()
     {
         if (_list.SelectedItem is not ICommandContribution command)
         {
             return;
         }
+        if (!command.Command.CanExecute(null)) return;
         Close();
+        try
+        {
+            if (!await command.ExecuteAsync()) return;
+        }
+        catch (Exception error)
+        {
+            _reportFailure(error, command.Id);
+            return;
+        }
         _recentIds.Remove(command.Id);
         _recentIds.Insert(0, command.Id);
-        command.Command.Execute(null);
+        if (_recentIds.Count > 20) _recentIds.RemoveAt(20);
     }
 }

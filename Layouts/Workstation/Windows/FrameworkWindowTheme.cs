@@ -1,4 +1,4 @@
-﻿using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
 
 namespace DigitalWorkstation.Core.Framework.Windows;
@@ -11,7 +11,7 @@ namespace DigitalWorkstation.Core.Framework.Windows;
 /// </summary>
 public class FrameworkWindowTheme : Styles
 {
-    private static readonly Uri BaseUri = new("avares://DigitalWorkstation.Core.Framework/Windows/");
+    private static readonly Uri BaseUri = new("avares://DigitalWorkstation.Workstation/Windows/");
 
     public FrameworkWindowTheme()
     {

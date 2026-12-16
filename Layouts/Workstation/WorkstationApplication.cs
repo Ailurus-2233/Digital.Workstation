@@ -27,6 +27,7 @@ public class WorkstationApplication : FrameworkApplication<MainWindow>
     {
         // 工具视图（attribute 扫描）：当前本程序集无 [ToolView] 标注类（原四个演示占位视图已删除），
         // 扫描注册为空，保留该行以覆盖将来新增；标注 [ToolView] 的 View 会同时注册进容器
+        containerRegistry.RegisterSingleton<DigitalWorkstation.Core.Services.Layout.LayoutPersistence>();
         containerRegistry.RegisterToolViews(typeof(WorkstationApplication).Assembly);
         // shell 内置空状态页：MainContent 尚无活动视图时显示，不依赖任何模块
         containerRegistry.Register<EmptyStateView>();

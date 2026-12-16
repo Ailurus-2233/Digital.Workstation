@@ -1,7 +1,8 @@
 <Styles
     xmlns="https://github.com/avaloniaui"
+    xmlns:editing="clr-namespace:DigitalWorkstation.Core.Framework.Layout;assembly=DigitalWorkstation.Core.Framework"
     xmlns:layout="clr-namespace:DigitalWorkstation.Core.Framework.Layout"
-    xmlns:windows="clr-namespace:DigitalWorkstation.Core.Framework.Windows"
+    xmlns:windows="clr-namespace:DigitalWorkstation.Core.UIPackage;assembly=DigitalWorkstation.Core.UIPackage"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Styles.Resources>
@@ -58,7 +59,7 @@
                         <Button
                             AutomationProperties.Name="{Binding SettingsTitle}"
                             Classes="nav-item"
-                            Command="{Binding OpenSettingsCommand}"
+                            IsVisible="{Binding HasSettings}" Command="{Binding OpenSettingsCommand}"
                             ToolTip.Tip="{Binding SettingsTitle}">
                             <PathIcon Data="{Binding SettingsIcon}" />
                         </Button>
@@ -151,7 +152,7 @@
                                     <TextBlock Text="{Binding Title}" MaxWidth="180" TextTrimming="CharacterEllipsis"
                                                ToolTip.Tip="{Binding Title}" VerticalAlignment="Center" />
                                     <Button Classes="tab-close" Width="22" Height="22" MinHeight="0"
-                                            Classes.dirty="{Binding Content.(layout:TabEditing.Editor).HasUnsavedChanges, FallbackValue=False}"
+                                            Classes.dirty="{Binding Content.(editing:TabEditing.Editor).HasUnsavedChanges, FallbackValue=False}"
                                             Foreground="{Binding $parent[ListBoxItem].Foreground}"
                                             AutomationProperties.Name="{Binding $parent[ListBox].DataContext.CloseTabTitle}"
                                             ToolTip.Tip="{Binding $parent[ListBox].DataContext.CloseTabTitle}"

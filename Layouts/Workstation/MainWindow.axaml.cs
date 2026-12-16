@@ -20,6 +20,6 @@ public partial class MainWindow : FrameworkWindow
         viewModel.EnsureContributionsLoaded();
         RegisterNativeMenu(viewModel.MenuBarItems);
         // 命令手势 KeyBinding：机制在 Framework（RegisterCommandGestures），接线在本模块
-        RegisterCommandGestures(viewModel.Commands);
+        RegisterCommandGestures(viewModel.Commands, () => (null, null));
     }
 }
