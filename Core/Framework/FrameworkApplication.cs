@@ -1,3 +1,5 @@
+using DigitalWorkstation.Core.Framework.Commands;
+using DigitalWorkstation.Core.Abstractions.Commands;
 using DigitalWorkstation.Core.Services.Lifecycle;
 using DigitalWorkstation.Core.Services;
 using DigitalWorkstation.Core.Services.Contributions;
@@ -246,6 +248,7 @@ public abstract class FrameworkApplication<TWindow> : PrismApplication, IMainWin
         IoC.Initialize(containerRegistry, Container);
         
         BasicServices.Register(containerRegistry);
+        containerRegistry.RegisterSingleton<ICommandDispatcher, CommandDispatcher>();
         containerRegistry.RegisterSingleton<ShellContributionCollector>();
 
         // 框架声明仍归 Framework，稳定设置 Id 与资源来源保持不变。

@@ -25,6 +25,9 @@ public interface ICommandContribution
     /// </summary>
     string? Gesture { get; }
 
+    IReadOnlyList<ShortcutContribution> Shortcuts => Gesture is { Length: > 0 } text
+        ? [new(Id, text, ShortcutScope.Application)] : [];
+
     /// <summary>
     ///     图标的 StreamGeometry path 字符串，由 PathIcon 消费并随主题变色；null = 无图标
     /// </summary>
@@ -39,4 +42,11 @@ public interface ICommandContribution
     ///     执行命令（命令面板选中或快捷键触发时调用）
     /// </summary>
     ICommand Command { get; }
+
+    Task<bool> ExecuteAsync()
+    {
+        if (!Command.CanExecute(null)) return Task.FromResult(false);
+        Command.Execute(null);
+        return Task.FromResult(true);
+    }
 }
